@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>医療費控除計算ツール</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f4f8f7;
+  --surface: #ffffff;
+  --ink: #1a2e2a;
+  --muted: #5a716b;
+  --accent: #0d9488;
+  --accent-dark: #0f766e;
+  --accent-weak: #ccfbf1;
+  --accent-medium: #5eead4;
+  --line: rgba(13, 148, 136, 0.15);
+  --shadow: 0 1px 3px rgba(0,0,0,0.05), 0 8px 24px -10px rgba(0,0,0,0.12);
+  --radius: 16px;
+  --space: clamp(1rem, 0.8rem + 1vw, 1.5rem);
+  --step-0: clamp(1rem, 0.95rem + 0.3vw, 1.125rem);
+  --step-1: clamp(1.2rem, 1.1rem + 0.6vw, 1.5rem);
+  --step-2: clamp(1.5rem, 1.3rem + 1.2vw, 2.25rem);
+  --step-3: clamp(2rem, 1.6rem + 2.4vw, 3rem);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.8;
+  font-size: var(--step-0);
+  min-height: 100vh;
+}
+
+.container {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--space);
+}
+
+header {
+  text-align: center;
+  padding: calc(var(--space) * 2) 0;
+}
+
+header h1 {
+  font-size: var(--step-3);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+header h1 span {
+  color: var(--accent);
+}
+
+header p {
+  color: var(--muted);
+  margin-top: 0.5em;
+  font-size: var(--step-0);
+}
+
+.card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: calc(var(--space) * 1.5);
+  margin-bottom: var(--space);
+  border: 1px solid var(--line);
+}
+
+.card h2 {
+  font-size: var(--step-1);
+  font-weight: 700;
+  margin-bottom: 1em;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+
+.card h2 .icon {
+  width: 32px;
+  height: 32px;
+  background: var(--accent-weak);
+  color: var(--accent-dark);
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85em;
+  flex-shrink: 0;
+}
+
+.form-group {
+  margin-bottom: 1.25em;
+}
+
+.form-group label {
+  display: block;
+  font-weight: 500;
+  margin-bottom: 0.4em;
+  font-size: 0.95em;
+}
+
+.form-group .hint {
+  font-size: 0.85em;
+  color: var(--muted);
+  margin-top: 0.2em;
+}
+
+input[type="number"] {
+  width: 100%;
+  padding: 0.75em 1em;
+  font-size: 1em;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: #fafcfb;
+  color: var(--ink);
+  font-family: inherit;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+input[type="number"]:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-weak);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1em;
+}
+
+@media (max-width: 480px) {
+  .row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  width: 100%;
+  padding: 0.9em 1.5em;
+  font-size: 1.05em;
+  font-weight: 700;
+  color: #fff;
+  background: var(--accent);
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.2s, transform 0.1s;
+  margin-top: 0.5em;
+}
+
+.btn:hover {
+  background: var(--accent-dark);
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.result-box {
+  background: var(--accent-weak);
+  border: 1.5px solid var(--accent-medium);
+  border-radius: 12px;
+  padding: 1.25em;
+  text-align: center;
+  margin-top: 1em;
+}
+
+.result-box .label {
+  font-size: 0.9em;
+  color: var(--accent-dark);
+  font-weight: 500;
+}
+
+.result-box .amount {
+  font-size: var(--step-2);
+  font-weight: 700;
+  color: var(--accent-dark);
+  margin-top: 0.2em;
+}
+
+.result-box .note {
+  font-size: 0.85em;
+  color: var(--muted);
+  margin-top: 0.5em;
+}
+
+.details {
+  margin-top: 1em;
+  background: #f8faf9;
+  border-radius: 10px;
+  padding: 1em 1.25em;
+  font-size: 0.9em;
+}
+
+.details .detail-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.35em 0;
+  border-bottom: 1px dashed var(--line);
+}
+
+.details .detail-row:last-child {
+  border-bottom: none;
+}
+
+.details .detail-row .val {
+  font-weight: 500;
+  font-family: "SF Mono", "Consolas", monospace;
+}
+
+.hidden {
+  display: none;
+}
+
+.disclaimer {
+  font-size: 0.8em;
+  color: var(--muted);
+  text-align: center;
+  margin-top: 2em;
+  line-height: 1.7;
+}
+
+.disclaimer a {
+  color: var(--accent-dark);
+}
+
+.tag {
+  display: inline-block;
+  font-size: 0.75em;
+  font-weight: 700;
+  background: var(--accent-weak);
+  color: var(--accent-dark);
+  padding: 0.15em 0.6em;
+  border-radius: 6px;
+  margin-left: 0.4em;
+  vertical-align: middle;
+}
+
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button {
+  opacity: 1;
+}
+
+@media print {
+  body { background: #fff; }
+  .no-print { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>医療費控除<br><span>計算ツール</span></h1>
+    <p>所得税の医療費控除額を簡単に計算できます</p>
+  </header>
+
+  <section class="card">
+    <h2><span class="icon">1</span> 基本情報を入力</h2>
+    <div class="form-group">
+      <label for="income">総所得金額等（円）</label>
+      <input type="number" id="income" placeholder="例: 5000000" min="0">
+      <p class="hint">給与所得控除後の所得金額など、所得税の「総所得金額等」を入力してください。</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="icon">2</span> 医療費の金額を入力</h2>
+    <div class="form-group">
+      <label for="medical">実際に支払った医療費の合計（円）</label>
+      <input type="number" id="medical" placeholder="例: 150000" min="0">
+      <p class="hint">1月1日から12月31日までに支払った医療費の合計を入力してください。</p>
+    </div>
+    <div class="form-group">
+      <label for="reimbursement">保険金などで補てんされる金額（円）<span class="tag">任意</span></label>
+      <input type="number" id="reimbursement" placeholder="無い場合は空白で結構です。" min="0">
+      <p class="hint">生命保険・損害保険・社会保険などで受け取った補填金額があれば入力してください。</p>
+    </div>
+  </section>
+
+  <section class="card no-print">
+    <button class="btn" onclick="calculate()">計算する</button>
+  </section>
+
+  <section class="card hidden" id="resultCard">
+    <h2><span class="icon" style="background:#fde68a;color:#92400e;">★</span> 計算結果</h2>
+    <div class="result-box">
+      <div class="label">医療費控除額</div>
+      <div class="amount" id="deductionAmount">0 円</div>
+      <div class="note" id="deductionNote"></div>
+    </div>
+    <div class="details" id="detailsBox">
+      <div class="detail-row"><span>実際に支払った医療費</span><span class="val" id="dMedical">0</span></div>
+      <div class="detail-row"><span>補てんされる金額</span><span class="val" id="dReimburse">0</span></div>
+      <div class="detail-row"><span>差引医療費（A）</span><span class="val" id="dNet">0</span></div>
+      <div class="detail-row"><span>10万円（B）</span><span class="val" id="d100k">100,000</span></div>
+      <div class="detail-row"><span>総所得金額等×5%（C）</span><span class="val" id="d5pct">0</span></div>
+      <div class="detail-row"><span>控除対象となる基準額（BとCの大きい方）</span><span class="val" id="dBase">0</span></div>
+      <div class="detail-row" style="font-weight:700;color:var(--accent-dark);"><span>医療費控除額（A − 基準額）</span><span class="val" id="dResult">0</span></div>
+    </div>
+  </section>
+
+  <p class="disclaimer">
+    ※この計算結果はあくまで参考です。確定申告時には国税庁の公式情報や税理士などの専門家にご確認ください。<br>
+    ※医療費控除額の上限は200万円です。<br>
+    参考：<a href="https://www.nta.go.jp" target="_blank">国税庁ウェブサイト</a>
+  </p>
+</div>
+
+<script>
+function formatNumber(n) {
+  return Math.round(n).toLocaleString("ja-JP");
+}
+
+function calculate() {
+  const income = parseFloat(document.getElementById("income").value) || 0;
+  const medical = parseFloat(document.getElementById("medical").value) || 0;
+  const reimbursement = parseFloat(document.getElementById("reimbursement").value) || 0;
+
+  const netMedical = Math.max(0, medical - reimbursement);
+  const pct5 = income * 0.05;
+  const base = Math.max(100000, pct5);
+  let deduction = Math.max(0, netMedical - base);
+
+  // 上限200万円
+  const capped = deduction > 2000000;
+  if (deduction > 2000000) {
+    deduction = 2000000;
+  }
+
+  document.getElementById("deductionAmount").textContent = formatNumber(deduction) + " 円";
+
+  let note = "";
+  if (capped) {
+    note = "※医療費控除額の上限200万円を適用しています。";
+  } else if (deduction <= 0) {
+    note = "※控除額が0円となるため、医療費控除の適用対象外となります。";
+  }
+  document.getElementById("deductionNote").textContent = note;
+
+  document.getElementById("dMedical").textContent = formatNumber(medical) + " 円";
+  document.getElementById("dReimburse").textContent = formatNumber(reimbursement) + " 円";
+  document.getElementById("dNet").textContent = formatNumber(netMedical) + " 円";
+  document.getElementById("d5pct").textContent = formatNumber(pct5) + " 円";
+  document.getElementById("dBase").textContent = formatNumber(base) + " 円";
+  document.getElementById("dResult").textContent = formatNumber(deduction) + " 円";
+
+  document.getElementById("resultCard").classList.remove("hidden");
+  document.getElementById("resultCard").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+// Enterキーで計算
+document.querySelectorAll("input").forEach(input => {
+  input.addEventListener("keypress", function(e) {
+    if (e.key === "Enter") calculate();
+  });
+});
+</script>
+</body>
+</html>
