@@ -136,6 +136,18 @@
       "@F": "散瞳不良",
       "@G": "硝子体手術後",
       "@H": "白内障なし",
+      "@I": "糖尿病網膜症",
+      "@J": "増殖糖尿病網膜症",
+      "@K": "単純型糖尿病網膜症",
+      "@L": "増殖前糖尿病網膜症",
+      "@M": "経過観察中",
+      "@N": "手術予定",
+      "@O": "硝子体出血あり。",
+      "@P": "網膜裂孔あり。",
+      "@Q": "網膜剥離あり。",
+      "@R": "黄斑浮腫あり。",
+      "@S": "緑内障疑い",
+      "@T": "眼圧高値",
     };
 
     const INTERVAL_DECODE = {
@@ -225,13 +237,17 @@
       renderHistory();
     }
 
-    // バージョン3（病院名付き）：DMRET|3|YYYYMMDD|stage|interval|hospital|note
+    // バージョン3（病院名付き）：DMRET|3|YYMMDD|stage|interval|hospital|note
     function parseV3(text) {
       if (!text.startsWith('DMRET|3|')) return null;
       const parts = text.split('|');
       if (parts.length < 6) return null;
       const sd = parts[2];
-      const d = `${sd.slice(0,4)}-${sd.slice(4,6)}-${sd.slice(6,8)}`;
+      // YYMMDD → YYYY-MM-DD（20YY年と仮定）
+      const year = sd.length === 6 ? '20' + sd.slice(0,2) : sd.slice(0,4);
+      const month = sd.length === 6 ? sd.slice(2,4) : sd.slice(4,6);
+      const day = sd.length === 6 ? sd.slice(4,6) : sd.slice(6,8);
+      const d = `${year}-${month}-${day}`;
       const s = Number(parts[3]);
       const ic = parts[4];
       const i = INTERVAL_DECODE[ic] || ic;
@@ -241,13 +257,16 @@
       return { v: 3, d, s, i, h, ...(n ? { n } : {}) };
     }
 
-    // バージョン2：DMRET|2|YYYYMMDD|stage|interval|note
+    // バージョン2：DMRET|2|YYMMDD|stage|interval|note
     function parseV2(text) {
       if (!text.startsWith('DMRET|2|')) return null;
       const parts = text.split('|');
       if (parts.length < 5) return null;
       const sd = parts[2];
-      const d = `${sd.slice(0,4)}-${sd.slice(4,6)}-${sd.slice(6,8)}`;
+      const year = sd.length === 6 ? '20' + sd.slice(0,2) : sd.slice(0,4);
+      const month = sd.length === 6 ? sd.slice(2,4) : sd.slice(4,6);
+      const day = sd.length === 6 ? sd.slice(4,6) : sd.slice(6,8);
+      const d = `${year}-${month}-${day}`;
       const s = Number(parts[3]);
       const ic = parts[4];
       const i = INTERVAL_DECODE[ic] || ic;
