@@ -42,6 +42,22 @@
     .btn { width: 100%; padding: 14px; border: none; border-radius: 10px; font-size: 1rem; font-weight: bold; cursor: pointer; margin-bottom: 10px; }
     .btn-primary { background: var(--primary); color: white; }
     .btn-secondary { background: #e2e8f0; color: #1e293b; }
+    .btn-file {
+      display: block;
+      width: 100%;
+      padding: 14px;
+      border: 2px dashed #cbd5e1;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      margin-bottom: 10px;
+      background: #f8fafc;
+      color: #475569;
+      text-align: center;
+      box-sizing: border-box;
+    }
+    .btn-file:hover { border-color: var(--primary); color: var(--primary); }
 
     nav { position: fixed; bottom: 0; left: 0; right: 0; background: white; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-around; padding: 10px 0; }
     nav button { background: none; border: none; font-size: 0.85rem; font-weight: bold; color: #64748b; padding: 6px 12px; cursor: pointer; }
@@ -49,9 +65,24 @@
 
     .scan-hint { font-size: 0.8rem; color: #64748b; margin-bottom: 10px; text-align: center; }
     .debug-box { font-size: 0.75rem; color: #94a3b8; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px; margin-top: 8px; word-break: break-all; }
+    .success-toast {
+      position: fixed;
+      top: 60px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #166534;
+      color: white;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-weight: bold;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      z-index: 1000;
+      display: none;
+    }
   </style>
 </head>
 <body>
+  <div id="success-toast" class="success-toast"></div>
   <header>糖尿病網膜症 眼科連携手帳</header>
 
   <div class="container">
@@ -64,6 +95,12 @@
       <div style="text-align: center; margin-bottom: 10px; font-weight: bold;">眼科で提示されたQRコードを写してください</div>
       <div class="scan-hint">読み取りやすいよう、QRコードを明るい場所で写してください</div>
       <div id="reader"></div>
+
+      <label class="btn-file">
+        写真からQRコードを読み取る
+        <input type="file" accept="image/*" style="display: none;" onchange="scanFromFile(event)">
+      </label>
+
       <button class="btn btn-secondary" onclick="stopScanner(); switchTab('home');">キャンセル</button>
       <hr style="margin: 20px 0; border: none; border-top: 1px solid #cbd5e1;">
       <div style="font-size: 0.85rem; color: #64748b; margin-bottom: 6px;">【テスト・手動用】QRの文字列を直接貼り付け：</div>
@@ -104,7 +141,6 @@
       3: "増殖糖尿病網膜症"
     };
 
-    // 備考の辞書展開テーブル（短いコード → 元のテキスト）
     const NOTE_DECODE = {
       "@A": "白内障あり(経過観察中)。",
       "@B": "白内障あり(手術予定)。",
@@ -116,7 +152,6 @@
       "@H": "白内障なし",
     };
 
-    // 受診間隔の展開テーブル
     const INTERVAL_DECODE = {
       "2w": "2週間",
       "1m": "1ヶ月",
@@ -201,7 +236,6 @@
       renderHistory();
     }
 
-    // 備考コードを展開
     function decompressNote(text) {
       if (!text) return "";
       let result = text;
@@ -211,13 +245,11 @@
       return result;
     }
 
-    // バージョン2（圧縮形式）をパース
-    // 形式: DMRET|2|YYYYMMDD|ステージ番号|間隔コード|圧縮備考
     function parseV2(text) {
       if (!text.startsWith('DMRET|2|')) return null;
       const parts = text.split('|');
       if (parts.length < 5) return null;
-      const sd = parts[2];  // YYYYMMDD
+      const sd = parts[2];
       const d = `${sd.slice(0,4)}-${sd.slice(4,6)}-${sd.slice(6,8)}`;
       const s = Number(parts[3]);
       const ic = parts[4];
@@ -227,7 +259,6 @@
       return { v: 2, d, s, i, ...(n ? { n } : {}) };
     }
 
-    // バージョン1（旧パイプ区切り形式）をパース
     function parseV1(text) {
       if (!text.startsWith('DMRET|1|')) return null;
       const parts = text.split('|');
@@ -239,7 +270,6 @@
       return { v: 1, d, s, i, ...(n ? { n } : {}) };
     }
 
-    // 旧JSON形式をパース
     function parseJsonFormat(text) {
       if (!text.startsWith('DMRET:')) return null;
       const jsonStr = text.slice(6);
@@ -266,7 +296,15 @@
       }
     }
 
-    function handleDecodedText(text) {
+    function showToast(message) {
+      const toast = document.getElementById('success-toast');
+      toast.textContent = message;
+      toast.style.display = 'block';
+      setTimeout(() => { toast.style.display = 'none'; }, 2500);
+    }
+
+    // 読み取り成功後、提示画面に自動切り替え
+    async function handleDecodedText(text) {
       text = text.trim();
 
       const debugEl = document.getElementById('debug-output');
@@ -303,9 +341,45 @@
         records.push(obj);
       }
       saveRecords(records);
-      stopScanner();
-      alert(`${obj.d} の記録を保存しました！`);
+
+      // スキャナーを停止してから提示画面へ自動切り替え
+      await stopScannerAsync();
+      renderHome();
       switchTab('home');
+      showToast(`${obj.d} の記録を保存しました！`);
+    }
+
+    async function stopScannerAsync() {
+      if (html5QrCode && html5QrCode.isScanning) {
+        try {
+          await html5QrCode.stop();
+        } catch (e) {
+          console.warn('スキャナー停止エラー:', e);
+        }
+      }
+    }
+
+    function stopScanner() {
+      stopScannerAsync().catch(() => {});
+    }
+
+    // 写真ファイルからQRコードを読み取る
+    async function scanFromFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      try {
+        if (!html5QrCode) {
+          html5QrCode = new Html5Qrcode("reader");
+        }
+        const decodedText = await html5QrCode.scanFile(file, true);
+        handleDecodedText(decodedText);
+      } catch (e) {
+        alert('写真からQRコードを読み取れませんでした。\n明るく、QRコードが全体写っている写真を選んでください。');
+        console.warn('ファイルスキャンエラー:', e);
+      }
+      // 同じファイルを再度選択できるようにクリア
+      event.target.value = '';
     }
 
     function startScanner() {
@@ -320,12 +394,6 @@
       ).catch(err => {
         console.warn("カメラ起動エラー（HTTPS環境か確認してください）:", err);
       });
-    }
-
-    function stopScanner() {
-      if (html5QrCode && html5QrCode.isScanning) {
-        html5QrCode.stop().catch(() => {});
-      }
     }
 
     function switchTab(tabName) {
