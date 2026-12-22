@@ -50,6 +50,8 @@
     nav { position: fixed; bottom: 0; left: 0; right: 0; background: white; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-around; padding: 10px 0; }
     nav button { background: none; border: none; font-size: 0.85rem; font-weight: bold; color: #64748b; padding: 6px 12px; cursor: pointer; }
     nav button.active { color: var(--primary); }
+
+    .scan-hint { font-size: 0.8rem; color: #64748b; margin-bottom: 10px; text-align: center; }
   </style>
 </head>
 <body>
@@ -65,11 +67,12 @@
     <!-- タブ2：QR読み取り -->
     <div id="tab-scan" class="tab-content">
       <div style="text-align: center; margin-bottom: 10px; font-weight: bold;">眼科で提示されたQRコードを写してください</div>
+      <div class="scan-hint">読み取りやすいよう、QRコードを明るい場所で写してください</div>
       <div id="reader"></div>
       <button class="btn btn-secondary" onclick="stopScanner(); switchTab('home');">キャンセル</button>
       <hr style="margin: 20px 0; border: none; border-top: 1px solid #cbd5e1;">
       <div style="font-size: 0.85rem; color: #64748b; margin-bottom: 6px;">【テスト・手動用】QRの文字列を直接貼り付け：</div>
-      <input type="text" id="manualInput" placeholder='DMRET:{"v":1,"d":"2026-12-23",...}' style="width:100%; padding:10px; box-sizing:border-box; margin-bottom:8px; border-radius:8px; border:1px solid #cbd5e1;">
+      <input type="text" id="manualInput" placeholder='DMRET|1|2026-12-23|0|3ヶ月|白内障なし' style="width:100%; padding:10px; box-sizing:border-box; margin-bottom:8px; border-radius:8px; border:1px solid #cbd5e1;">
       <button class="btn btn-secondary" onclick="handleDecodedText(document.getElementById('manualInput').value)">手動で取り込む</button>
     </div>
 
@@ -181,31 +184,85 @@
       renderHistory();
     }
 
+    // 新形式（パイプ区切り）をパースする関数
+    // 形式: DMRET|1|日付|ステージ番号|受診間隔|備考
+    function parsePipeFormat(text) {
+      if (!text.startsWith('DMRET|')) return null;
+      const parts = text.split('|');
+      if (parts.length < 5) return null;
+      const version = parts[1];
+      const d = parts[2];
+      const s = Number(parts[3]);
+      const i = parts[4];
+      const n = parts.slice(5).join('|') || undefined;
+      return { v: Number(version), d, s, i, ...(n ? { n } : {}) };
+    }
+
+    // 旧形式（JSON）をパースする関数
+    function parseJsonFormat(text) {
+      if (!text.startsWith('DMRET:')) return null;
+      const jsonStr = text.slice(6);
+      // Base64URL形式の場合
+      if (jsonStr.startsWith('B64:')) {
+        try {
+          const b64 = jsonStr.slice(4).replace(/-/g, '+').replace(/_/g, '/');
+          const pad = b64.length % 4;
+          const padded = pad ? b64 + '='.repeat(4 - pad) : b64;
+          const decoded = atob(padded);
+          const bytes = new Uint8Array(decoded.length);
+          for (let i = 0; i < decoded.length; i++) {
+            bytes[i] = decoded.charCodeAt(i);
+          }
+          const jsonText = new TextDecoder().decode(bytes);
+          return JSON.parse(jsonText);
+        } catch {
+          return null;
+        }
+      }
+      // 生JSON形式
+      try {
+        return JSON.parse(jsonStr);
+      } catch {
+        return null;
+      }
+    }
+
     function handleDecodedText(text) {
-      if (!text || !text.startsWith('DMRET:')) {
+      if (!text) return;
+
+      let obj = null;
+
+      // 新形式（パイプ区切り）を先に試す
+      if (text.startsWith('DMRET|')) {
+        obj = parsePipeFormat(text);
+      }
+      // 旧形式（JSON）を試す
+      else if (text.startsWith('DMRET:')) {
+        obj = parseJsonFormat(text);
+      }
+
+      if (!obj) {
         alert('このアプリ用のQRコードではありません。');
         return;
       }
-      try {
-        const obj = JSON.parse(text.slice(6));
-        if (typeof obj.d !== 'string' || typeof obj.s !== 'number') {
-          throw new Error('Invalid format');
-        }
-        const records = loadRecords();
-        // 同じ日付のデータがあれば上書き、なければ追加
-        const existingIdx = records.findIndex(r => r.d === obj.d);
-        if (existingIdx >= 0) {
-          records[existingIdx] = obj;
-        } else {
-          records.push(obj);
-        }
-        saveRecords(records);
-        stopScanner();
-        alert(`${obj.d} の記録を保存しました！`);
-        switchTab('home');
-      } catch (e) {
+
+      if (typeof obj.d !== 'string' || typeof obj.s !== 'number') {
         alert('QRコードのデータ形式が正しくありません。');
+        return;
       }
+
+      const records = loadRecords();
+      // 同じ日付のデータがあれば上書き、なければ追加
+      const existingIdx = records.findIndex(r => r.d === obj.d);
+      if (existingIdx >= 0) {
+        records[existingIdx] = obj;
+      } else {
+        records.push(obj);
+      }
+      saveRecords(records);
+      stopScanner();
+      alert(`${obj.d} の記録を保存しました！`);
+      switchTab('home');
     }
 
     function startScanner() {
