@@ -52,6 +52,7 @@
     nav button.active { color: var(--primary); }
 
     .scan-hint { font-size: 0.8rem; color: #64748b; margin-bottom: 10px; text-align: center; }
+    .debug-box { font-size: 0.75rem; color: #94a3b8; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px; margin-top: 8px; word-break: break-all; }
   </style>
 </head>
 <body>
@@ -74,6 +75,7 @@
       <div style="font-size: 0.85rem; color: #64748b; margin-bottom: 6px;">【テスト・手動用】QRの文字列を直接貼り付け：</div>
       <input type="text" id="manualInput" placeholder='DMRET|1|2026-12-23|0|3ヶ月|白内障なし' style="width:100%; padding:10px; box-sizing:border-box; margin-bottom:8px; border-radius:8px; border:1px solid #cbd5e1;">
       <button class="btn btn-secondary" onclick="handleDecodedText(document.getElementById('manualInput').value)">手動で取り込む</button>
+      <div id="debug-output" class="debug-box" style="display:none;"></div>
     </div>
 
     <!-- タブ3：受診履歴 -->
@@ -121,7 +123,6 @@
     }
 
     function saveRecords(records) {
-      // 日付の新しい順にソート
       records.sort((a, b) => b.d.localeCompare(a.d));
       localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
     }
@@ -185,7 +186,6 @@
     }
 
     // 新形式（パイプ区切り）をパースする関数
-    // 形式: DMRET|1|日付|ステージ番号|受診間隔|備考
     function parsePipeFormat(text) {
       if (!text.startsWith('DMRET|')) return null;
       const parts = text.split('|');
@@ -228,6 +228,14 @@
     }
 
     function handleDecodedText(text) {
+      // 前後の空白や改行を除去（QRコードリーダーが余分な空白を含めることがある）
+      text = text.trim();
+
+      // デバッグ表示
+      const debugEl = document.getElementById('debug-output');
+      debugEl.style.display = 'block';
+      debugEl.textContent = '読み取り内容: ' + text;
+
       if (!text) return;
 
       let obj = null;
@@ -242,7 +250,7 @@
       }
 
       if (!obj) {
-        alert('このアプリ用のQRコードではありません。');
+        alert('このアプリ用のQRコードではありません。\n読み取り内容: ' + text.substring(0, 50));
         return;
       }
 
