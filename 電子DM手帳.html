@@ -190,7 +190,6 @@
       const hasHospital = r.h && r.h.trim();
       container.innerHTML = `
         <div class="status-card stage-${r.s}">
-          ${hasHospital ? `<div class="hospital-badge">${escapeHtml(r.h)}</div>` : ''}
           <div style="font-size: 0.85rem; color: #64748b;">現在の糖尿病網膜症ステージ</div>
           <div class="stage-badge">${stageLabels[r.s]}</div>
           <div class="info-grid ${hasHospital ? 'three-col' : ''}">
@@ -198,11 +197,11 @@
               <div class="info-label">最終眼科受診日</div>
               <div class="info-value">${r.d}</div>
             </div>
+            ${hasHospital ? `<div><div class="info-label">受診病院</div><div class="info-value">${escapeHtml(r.h)}</div></div>` : ''}
             <div>
               <div class="info-label">次回受診目安</div>
               <div class="info-value">${r.i}ごと</div>
             </div>
-            ${hasHospital ? `<div><div class="info-label">受診病院</div><div class="info-value">${escapeHtml(r.h)}</div></div>` : ''}
           </div>
           ${r.n ? `<div class="note-box"><strong>備考：</strong>${r.n}</div>` : `<div style="font-size:0.85rem; color:#94a3b8;">特記事項なし</div>`}
         </div>
