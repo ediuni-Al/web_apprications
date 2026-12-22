@@ -24,7 +24,8 @@
     .stage-2 .stage-badge { background: #ffedd5; color: #9a3412; }
     .stage-3 .stage-badge { background: #fee2e2; color: #991b1b; }
 
-    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: left; background: #f1f5f9; padding: 12px; border-radius: 10px; margin-bottom: 12px; }
+    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: left; background: #f1f5f9; padding: 12px; border-radius: 10px; margin-bottom: 12px; align-items: stretch; }
+    .info-grid > div { display: flex; flex-direction: column; justify-content: center; }
     .info-grid.three-col { grid-template-columns: 1fr 1fr 1fr; }
     .info-label { font-size: 0.75rem; color: #64748b; }
     .info-value { font-size: 1.05rem; font-weight: bold; }
@@ -165,6 +166,8 @@
       const r = records[0];
       const hasHospital = r.h && r.h.trim();
       const stageText = stageLabels[r.s] || "不明";
+      const nextVisit = calcNextVisitDate(r.d, r.ic);
+      const nextVisitHtml = nextVisit ? `<span style="font-size: 0.9rem; color: #64748b; margin-left: 6px;">(${escapeHtml(nextVisit)}まで)</span>` : '';
       container.innerHTML = `
         <div class="status-card stage-${escapeHtml(r.s)}">
           <div style="font-size: 0.85rem; color: #64748b;">現在の糖尿病網膜症ステージ</div>
@@ -178,7 +181,7 @@
           </div>
           <div style="text-align: left; background: #f1f5f9; padding: 14px 12px; border-radius: 10px; margin-bottom: 12px;">
             <div class="info-label">次回受診目安</div>
-            <div class="info-value" style="margin-top: 6px;">${escapeHtml(r.i)}ごと</div>
+            <div class="info-value" style="margin-top: 6px;">${escapeHtml(r.i)}ごと${nextVisitHtml}</div>
           </div>
           ${r.n ? `<div class="note-box"><strong>備考：</strong>${escapeHtml(r.n)}</div>` : `<div style="font-size:0.85rem; color:#94a3b8;">特記事項なし</div>`}
         </div>
@@ -228,7 +231,7 @@
       const i = INTERVAL_DECODE[ic] || ic;
       const h = (parts[5] || '').trim() || undefined;
       const n = parts.slice(6).join('|').trim() || undefined;
-      return { v: 3, d, s, i, ...(h ? { h } : {}), ...(n ? { n } : {}) };
+      return { v: 3, d, s, i, ic, ...(h ? { h } : {}), ...(n ? { n } : {}) };
     }
 
     // バージョン2（平文）：DMRET|2|YYMMDD|stage|interval|note
@@ -245,7 +248,7 @@
       const ic = parts[4];
       const i = INTERVAL_DECODE[ic] || ic;
       const n = parts.slice(5).join('|').trim() || undefined;
-      return { v: 2, d, s, i, ...(n ? { n } : {}) };
+      return { v: 2, d, s, i, ic, ...(n ? { n } : {}) };
     }
 
     // バージョン1（平文）：DMRET|1|YYYY-MM-DD|stage|interval|note
@@ -255,9 +258,28 @@
       if (parts.length < 5) return null;
       const d = parts[2];
       const s = Number(parts[3]);
-      const i = parts[4];
+      const ic = parts[4];
+      const i = INTERVAL_DECODE[ic] || ic;
       const n = parts.slice(5).join('|').trim() || undefined;
-      return { v: 1, d, s, i, ...(n ? { n } : {}) };
+      return { v: 1, d, s, i, ic, ...(n ? { n } : {}) };
+    }
+
+
+    function calcNextVisitDate(dateStr, intervalCode) {
+      if (!dateStr || !intervalCode || intervalCode === 'as') return null;
+      const date = new Date(dateStr);
+      if (isNaN(date)) return null;
+      switch(intervalCode) {
+        case '2w': date.setDate(date.getDate() + 14); break;
+        case '1m': date.setMonth(date.getMonth() + 1); break;
+        case '2m': date.setMonth(date.getMonth() + 2); break;
+        case '3m': date.setMonth(date.getMonth() + 3); break;
+        case '4m': date.setMonth(date.getMonth() + 4); break;
+        case '6m': date.setMonth(date.getMonth() + 6); break;
+        case '1y': date.setFullYear(date.getFullYear() + 1); break;
+        default: return null;
+      }
+      return `${date.getFullYear()}年${date.getMonth() + 1}月`;
     }
 
     function parseJsonFormat(text) {
