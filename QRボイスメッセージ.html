@@ -38,7 +38,7 @@ audio{width:100%;margin-top:10px}
 <button id="record">● 録音開始</button>
 <button id="stop" class="secondary" disabled>録音停止</button>
 <label>圧縮方式
-<select id="mode"><option value="1200">Codec 2・1200 bit/s（約1.5 KB / 10秒）</option><option value="1300">Codec 2・1300 bit/s</option><option value="1600">Codec 2・1600 bit/s</option></select>
+<select id="mode"><option value="1200">Codec 2・1200 bit/s（約1.5 KB / 10秒）</option><option value="1300">Codec 2・1300 bit/s</option><option value="1600">Codec 2・1600 bit/s（音質重視）</option></select>
 </label>
 </div>
 <div class="meter"><i id="meter"></i></div>
@@ -91,6 +91,11 @@ const $ = id => document.getElementById(id);
 const status = s => $('status').textContent = s;
 let mediaRecorder, chunks=[], recordedBlob=null, timer=null, started=0, qrText='', qrObject=null, currentStream=null;
 
+const SAMPLE_RATE = 8000;
+const FRAME_SAMPLES = 320; // 40ms @ 8kHz
+const MAX_SECONDS = 10;
+const MAX_SAMPLES = SAMPLE_RATE * MAX_SECONDS;
+
 function runCodec(kind, mode, inputBytes, inName, outName){
   return new Promise((resolve,reject)=>{
     const factory = kind==='enc' ? window.createC2Enc : window.createC2Dec;
@@ -121,30 +126,55 @@ function arrayBufferToBase64(bytes){
   return btoa(s);
 }
 function base64ToBytes(s){const b=atob(s);const a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a;}
-function pcmToWav(pcm,sampleRate=8000){
-  const buf=new ArrayBuffer(44+pcm.byteLength),v=new DataView(buf);
+
+function pcmToWav(pcm16,sampleRate){
+  const dataByteLength = pcm16.length * 2;
+  const buf=new ArrayBuffer(44+dataByteLength),v=new DataView(buf);
   const str=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));};
-  str(0,'RIFF');v.setUint32(4,36+pcm.byteLength,true);str(8,'WAVE');str(12,'fmt ');
+  str(0,'RIFF');v.setUint32(4,36+dataByteLength,true);str(8,'WAVE');str(12,'fmt ');
   v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
   v.setUint32(24,sampleRate,true);v.setUint32(28,sampleRate*2,true);
-  v.setUint16(32,2,true);v.setUint16(34,16,true);str(36,'data');v.setUint32(40,pcm.byteLength,true);
-  new Uint8Array(buf,44).set(new Uint8Array(pcm.buffer,pcm.byteOffset,pcm.byteLength));
+  v.setUint16(32,2,true);v.setUint16(34,16,true);str(36,'data');v.setUint32(40,dataByteLength,true);
+  new Uint8Array(buf,44).set(new Uint8Array(pcm16.buffer,pcm16.byteOffset,dataByteLength));
   return new Blob([buf],{type:'audio/wav'});
 }
+
+// Use browser\'s high-quality resampler via OfflineAudioContext
 async function blobToPcm8k(blob){
   const ac=new (window.AudioContext||window.webkitAudioContext)();
   const decoded=await ac.decodeAudioData(await blob.arrayBuffer());
-  const frames=Math.min(Math.floor(decoded.duration*8000),80000);
-  const offline=new OfflineAudioContext(1,frames,8000);
-  const src=offline.createBufferSource();src.buffer=decoded;
-  src.connect(offline.destination);src.start();
-  const rendered=await offline.startRendering();await ac.close();
-  const f=rendered.getChannelData(0), pcm=new Int16Array(f.length);
-  let peak=0;for(let i=0;i<f.length;i++)peak=Math.max(peak,Math.abs(f[i]));
-  const gain=peak>0?Math.min(0.92/peak,4):1;
-  for(let i=0;i<f.length;i++)pcm[i]=Math.max(-32768,Math.min(32767,Math.round(f[i]*gain*32767)));
-  return new Uint8Array(pcm.buffer);
+
+  // Target frames: exact 8kHz resample, capped at 10 seconds
+  const targetFrames = Math.min(Math.floor(decoded.duration * SAMPLE_RATE), MAX_SAMPLES);
+  const offline=new OfflineAudioContext(1, targetFrames, SAMPLE_RATE);
+  const src=offline.createBufferSource();
+  src.buffer=decoded;
+  src.connect(offline.destination);
+  src.start();
+  const rendered=await offline.startRendering();
+  await ac.close();
+
+  const f=rendered.getChannelData(0);
+  const pcm=new Int16Array(f.length);
+  let peak=0;
+  for(let i=0;i<f.length;i++)peak=Math.max(peak,Math.abs(f[i]));
+  const gain=peak>0?Math.min(0.95/peak,5):1;
+  for(let i=0;i<f.length;i++){
+    pcm[i]=Math.max(-32768,Math.min(32767,Math.round(f[i]*gain*32767)));
+  }
+  return pcm;
 }
+
+// Pad to exact multiple of Codec 2 frame size (320 samples) with silence
+function padToFrameBoundary(pcm16) {
+  const remainder = pcm16.length % FRAME_SAMPLES;
+  if (remainder === 0) return pcm16;
+  const padded = new Int16Array(pcm16.length + (FRAME_SAMPLES - remainder));
+  padded.set(pcm16);
+  // Remainder is already 0-initialized
+  return padded;
+}
+
 function renderQR(text){
   $('qr').innerHTML='';
   qrObject=new QRCode($('qr'),{text,width:320,height:320,correctLevel:QRCode.CorrectLevel.M});
@@ -180,15 +210,18 @@ $('stop').onclick=()=>{
 $('make').onclick=async()=>{
   try{
     $('make').disabled=true;status('音声を8 kHzに変換し、Codec 2で圧縮しています…');
-    const pcm=await blobToPcm8k(recordedBlob);
+    const pcm16=await blobToPcm8k(recordedBlob);
     const mode=$('mode').value;
-    const encoded=await runCodec('enc',mode,pcm,'voice.raw','voice.bit');
-    const text='VQR1|'+mode+'|8000|'+arrayBufferToBase64(encoded);
+    const paddedPcm = padToFrameBoundary(pcm16);
+    const pcmBytes=new Uint8Array(paddedPcm.buffer,paddedPcm.byteOffset,paddedPcm.byteLength);
+    const encoded=await runCodec('enc',mode,pcmBytes,'voice.raw','voice.bit');
+    // Format: VQR1|mode|sampleRate|originalSampleCount|base64data
+    const text='VQR1|'+mode+'|'+SAMPLE_RATE+'|'+pcm16.length+'|'+arrayBufferToBase64(encoded);
     const byteLength=new TextEncoder().encode(text).length;
     if(byteLength>2300) throw new Error('データが大きすぎてQRコードに収まりません（'+byteLength+' bytes）。録音時間を短くするか1200 bit/sを選んでください。');
     renderQR(text);
     $('download').disabled=false;
-    status(`QRコードを作成しました。\n圧縮データ: ${encoded.length.toLocaleString()} bytes\nQR格納文字列: ${byteLength.toLocaleString()} bytes\n録音: ${(pcm.length/16000).toFixed(1)} 秒\nモード: ${mode} bit/s`);
+    status(`QRコードを作成しました。\n圧縮データ: ${encoded.length.toLocaleString()} bytes\nQR格納文字列: ${byteLength.toLocaleString()} bytes\n録音: ${(pcm16.length/SAMPLE_RATE).toFixed(1)} 秒 (${pcm16.length} samples)\nモード: ${mode} bit/s`);
   }catch(e){status('作成エラー: '+e.message);}
   finally{$('make').disabled=false;}
 };
@@ -213,13 +246,16 @@ async function autoDecode(){
     if(!found)throw new Error('QRコードを検出できませんでした。画像の解像度や明るさを確認してください。');
     if(!found.data.startsWith('VQR1|'))throw new Error('このQRコードは音声QR形式ではありません。');
     const parts=found.data.split('|');
-    if(parts.length!==4||parts[0]!=='VQR1')throw new Error('未対応の音声QR形式です。');
-    const mode=parts[1], sampleRate=Number(parts[2]);
-    if(!['1200','1300','1600'].includes(mode)||sampleRate!==8000)throw new Error('音声QRの設定が不正です。');
+    if(parts.length!==5||parts[0]!=='VQR1')throw new Error('未対応の音声QR形式です。');
+    const mode=parts[1], sampleRate=Number(parts[2]), sampleCount=Number(parts[3]);
+    if(!['1200','1300','1600'].includes(mode)||sampleRate!==8000||!sampleCount||sampleCount<0)throw new Error('音声QRの設定が不正です。');
     $('decodeStatus').textContent='Codec 2で音声を復元しています…';
-    const bytes=base64ToBytes(parts[3]);
-    const pcm=await runCodec('dec',mode,bytes,'voice.bit','voice.raw');
-    const wav=pcmToWav(new Int16Array(pcm.buffer,pcm.byteOffset,Math.floor(pcm.byteLength/2)),sampleRate);
+    const bytes=base64ToBytes(parts[4]);
+    const pcmBytes=await runCodec('dec',mode,bytes,'voice.bit','voice.raw');
+    // Trim to original sample count (remove padding)
+    const actualSamples = Math.min(pcmBytes.byteLength/2, sampleCount);
+    const pcm16=new Int16Array(pcmBytes.buffer,pcmBytes.byteOffset,actualSamples);
+    const wav=pcmToWav(pcm16,sampleRate);
     $('playback').src=URL.createObjectURL(wav);$('playback').hidden=false;
     $('decodeStatus').textContent=`復元完了。圧縮データ ${bytes.length} bytes / Codec 2 ${mode} bit/s — 自動再生中`;
     await $('playback').play();
