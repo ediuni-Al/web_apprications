@@ -29,7 +29,7 @@ audio{width:100%;margin-top:10px}
 <main>
 <header class="hero">
 <h1>音声QR</h1>
-<p>声を圧縮してQRコードに直接格納。読み取れば、その場で再生できます。</p>
+<p>声を圧縮してQRコードに直接格納。QR画像を選べば、その場で自動再生します。</p>
 </header>
 
 <section class="card">
@@ -54,19 +54,22 @@ audio{width:100%;margin-top:10px}
 
 <div class="two">
 <section class="card">
-<h2>2. QR画像から音声を復元</h2>
-<p class="note">保存したQR画像を選択するか、スマートフォンで撮影したQR画像を読み込んでください。</p>
+<h2>2. QR画像から音声を自動復元・再生</h2>
+<p class="note">保存したQR画像や、スマートフォンで撮影したQR画像を選択してください。選択すると自動的に読み取り・音声再生します。</p>
 <input id="qrfile" type="file" accept="image/*">
-<div class="row" style="margin-top:12px">
-<button id="decode" disabled>QRを読み取って再生</button>
-</div>
 <audio id="playback" controls hidden></audio>
 <div id="decodeStatus" class="muted" style="margin-top:10px"></div>
 </section>
 <section class="card">
-<h2>3. 別の端末で読み取る</h2>
-<p class="note">このHTMLを開いた端末でQR画像を読み込むほか、別のスマートフォンのカメラアプリでQRを読み取ってデータ文字列を取得する方式にも対応できます。まずは画像アップロードによる復元を実装しています。</p>
-<div class="warn">この試作版はCodec 2のWASMファイルを初回にインターネットから読み込みます。録音音声そのものは外部サーバーへ送信しません。</div>
+<h2>3. オフライン利用について</h2>
+<p class="note">このHTMLファイル単体でQRの読み取り・再生まで動作します。ただしCodec 2の圧縮・復元にはWASMファイルが必要です。初回のみ以下のファイルを同じフォルダに配置すると、インターネット接続なしで完全動作します。</p>
+<ul class="note">
+<li>c2enc.js</li>
+<li>c2dec.js</li>
+<li>c2enc.wasm</li>
+<li>c2dec.wasm</li>
+</ul>
+<div class="warn">上記ファイルは <code>https://rameshvarun.github.io/codec2-emscripten/build/</code> から取得できます。取得後、スクリプトのsrcを同じフォルダ相対パスに変更してください。</div>
 </section>
 </div>
 <section class="card note">
@@ -87,11 +90,12 @@ audio{width:100%;margin-top:10px}
 const $ = id => document.getElementById(id);
 const status = s => $('status').textContent = s;
 let mediaRecorder, chunks=[], recordedBlob=null, timer=null, started=0, qrText='', qrObject=null, currentStream=null;
+
 function runCodec(kind, mode, inputBytes, inName, outName){
   return new Promise((resolve,reject)=>{
     const factory = kind==='enc' ? window.createC2Enc : window.createC2Dec;
     if(typeof factory!=='function'){
-      reject(new Error('Codec 2 WASMの読み込みに失敗しました。インターネット接続を確認してください。'));
+      reject(new Error('Codec 2 WASMの読み込みに失敗しました。インターネット接続を確認するか、WASMファイルを同じフォルダに配置してください。'));
       return;
     }
     let finished=false;
@@ -110,6 +114,7 @@ function runCodec(kind, mode, inputBytes, inName, outName){
     try{factory(mod).catch(reject);}catch(e){reject(e);}
   });
 }
+
 function arrayBufferToBase64(bytes){
   let s=''; const step=0x8000;
   for(let i=0;i<bytes.length;i+=step)s+=String.fromCharCode(...bytes.subarray(i,i+step));
@@ -145,6 +150,7 @@ function renderQR(text){
   qrObject=new QRCode($('qr'),{text,width:320,height:320,correctLevel:QRCode.CorrectLevel.M});
   qrText=text;
 }
+
 $('record').onclick=async()=>{
   try{
     currentStream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1, echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
@@ -165,7 +171,7 @@ $('record').onclick=async()=>{
       if(sec>=10) $('stop').click();
     },100);
     status('録音中… 最大10秒です。');
-  }catch(e){status('マイクを利用できません: '+e.message+'\\nHTTPSまたはlocalhostで開き、マイク使用を許可してください。');}
+  }catch(e){status('マイクを利用できません: '+e.message+'\nHTTPSまたはlocalhostで開き、マイク使用を許可してください。');}
 };
 $('stop').onclick=()=>{
   if(mediaRecorder&&mediaRecorder.state!=='inactive')mediaRecorder.stop();
@@ -177,13 +183,12 @@ $('make').onclick=async()=>{
     const pcm=await blobToPcm8k(recordedBlob);
     const mode=$('mode').value;
     const encoded=await runCodec('enc',mode,pcm,'voice.raw','voice.bit');
-    // Binary payload: short header + one Base64 layer (avoid JSON/Base64 double expansion).
     const text='VQR1|'+mode+'|8000|'+arrayBufferToBase64(encoded);
     const byteLength=new TextEncoder().encode(text).length;
     if(byteLength>2300) throw new Error('データが大きすぎてQRコードに収まりません（'+byteLength+' bytes）。録音時間を短くするか1200 bit/sを選んでください。');
     renderQR(text);
     $('download').disabled=false;
-    status(`QRコードを作成しました。\\n圧縮データ: ${encoded.length.toLocaleString()} bytes\\nQR格納文字列: ${byteLength.toLocaleString()} bytes\\n録音: ${(pcm.length/16000).toFixed(1)} 秒\\nモード: ${mode} bit/s`);
+    status(`QRコードを作成しました。\n圧縮データ: ${encoded.length.toLocaleString()} bytes\nQR格納文字列: ${byteLength.toLocaleString()} bytes\n録音: ${(pcm.length/16000).toFixed(1)} 秒\nモード: ${mode} bit/s`);
   }catch(e){status('作成エラー: '+e.message);}
   finally{$('make').disabled=false;}
 };
@@ -194,16 +199,19 @@ $('download').onclick=()=>{
   if(!url)return;
   const a=document.createElement('a');a.href=url;a.download='voice-qr.png';a.click();
 };
-$('qrfile').onchange=()=>{$('decode').disabled=!$('qrfile').files.length;$('decodeStatus').textContent='画像を選択しました。';};
-$('decode').onclick=async()=>{
+
+async function autoDecode(){
+  const file=$('qrfile').files[0];
+  if(!file)return;
+  $('decodeStatus').textContent='QRコードを解析しています…';
+  $('playback').hidden=true;
   try{
-    $('decode').disabled=true;$('decodeStatus').textContent='QRコードを解析しています…';
-    const file=$('qrfile').files[0], img=new Image();img.src=URL.createObjectURL(file);await img.decode();
+    const img=new Image();img.src=URL.createObjectURL(file);await img.decode();
     const canvas=document.createElement('canvas');canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
     const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0);
     const found=jsQR(ctx.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height);
     if(!found)throw new Error('QRコードを検出できませんでした。画像の解像度や明るさを確認してください。');
-    if(!found.data.startsWith('VQR1:'))throw new Error('このQRコードは音声QR形式ではありません。');
+    if(!found.data.startsWith('VQR1|'))throw new Error('このQRコードは音声QR形式ではありません。');
     const parts=found.data.split('|');
     if(parts.length!==4||parts[0]!=='VQR1')throw new Error('未対応の音声QR形式です。');
     const mode=parts[1], sampleRate=Number(parts[2]);
@@ -213,11 +221,11 @@ $('decode').onclick=async()=>{
     const pcm=await runCodec('dec',mode,bytes,'voice.bit','voice.raw');
     const wav=pcmToWav(new Int16Array(pcm.buffer,pcm.byteOffset,Math.floor(pcm.byteLength/2)),sampleRate);
     $('playback').src=URL.createObjectURL(wav);$('playback').hidden=false;
-    $('decodeStatus').textContent=`復元完了。圧縮データ ${bytes.length} bytes / Codec 2 ${mode} bit/s`;
-    $('playback').play().catch(()=>{});
+    $('decodeStatus').textContent=`復元完了。圧縮データ ${bytes.length} bytes / Codec 2 ${mode} bit/s — 自動再生中`;
+    await $('playback').play();
   }catch(e){$('decodeStatus').textContent='復元エラー: '+e.message;}
-  finally{$('decode').disabled=false;}
-};
+}
+$('qrfile').addEventListener('change',autoDecode);
 })();
 </script>
 </body>
