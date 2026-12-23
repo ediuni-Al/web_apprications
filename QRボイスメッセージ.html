@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>音声QR — 声をQRコードに封入</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#202833;background:#f3f6f8}
+*{box-sizing:border-box}body{margin:0;padding:22px 14px 48px}
+main{max-width:850px;margin:auto}.hero{background:#183b56;color:white;padding:24px;border-radius:18px;margin-bottom:18px}
+h1{font-size:1.65rem;margin:0 0 8px}.hero p{margin:0;color:#d9e6ef}
+.card{background:white;border:1px solid #dce4ea;border-radius:15px;padding:19px;margin:14px 0;box-shadow:0 3px 12px #1020300a}
+h2{font-size:1.15rem;margin:0 0 13px}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button,.filebtn{border:0;border-radius:10px;padding:11px 16px;font-weight:650;background:#176b9a;color:white;cursor:pointer}
+button.secondary{background:#e8eef2;color:#213747}button:disabled{opacity:.45;cursor:not-allowed}
+input[type=file]{max-width:100%}select{padding:9px;border:1px solid #cbd5dc;border-radius:8px}
+#status{white-space:pre-wrap;background:#f2f6f8;border-radius:9px;padding:11px;margin-top:12px;font-size:.92rem}
+#qr{display:flex;justify-content:center;align-items:center;min-height:220px;padding:12px;overflow:auto}
+#qr img,#qr canvas{max-width:100%;height:auto!important}
+small,.muted{color:#62717d}.meter{height:9px;background:#e5ebef;border-radius:8px;overflow:hidden;margin:8px 0}.meter>i{display:block;height:100%;width:0;background:#23865b}
+audio{width:100%;margin-top:10px}
+.note{font-size:.9rem;line-height:1.65;color:#52616d}
+.warn{color:#8a4b00;background:#fff4df;padding:10px;border-radius:9px}
+#camera{width:100%;max-height:280px;background:#111;border-radius:10px;display:none}
+@media(min-width:650px){.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}}
+</style>
+</head>
+<body>
+<main>
+<header class="hero">
+<h1>音声QR</h1>
+<p>声を圧縮してQRコードに直接格納。読み取れば、その場で再生できます。</p>
+</header>
+
+<section class="card">
+<h2>1. 音声を録音してQRコードを作る</h2>
+<div class="row">
+<button id="record">● 録音開始</button>
+<button id="stop" class="secondary" disabled>録音停止</button>
+<label>圧縮方式
+<select id="mode"><option value="1200">Codec 2・1200 bit/s（約1.5 KB / 10秒）</option><option value="1300">Codec 2・1300 bit/s</option><option value="1600">Codec 2・1600 bit/s</option></select>
+</label>
+</div>
+<div class="meter"><i id="meter"></i></div>
+<div id="recordingInfo" class="muted">録音時間：0.0 / 10.0 秒</div>
+<div class="row" style="margin-top:13px">
+<button id="make" disabled>音声を圧縮してQR化</button>
+<button id="download" class="secondary" disabled>QR画像を保存</button>
+</div>
+<div id="qr"></div>
+<div id="status">準備完了。録音開始を押してください。</div>
+<audio id="preview" controls hidden></audio>
+</section>
+
+<div class="two">
+<section class="card">
+<h2>2. QR画像から音声を復元</h2>
+<p class="note">保存したQR画像を選択するか、スマートフォンで撮影したQR画像を読み込んでください。</p>
+<input id="qrfile" type="file" accept="image/*">
+<div class="row" style="margin-top:12px">
+<button id="decode" disabled>QRを読み取って再生</button>
+</div>
+<audio id="playback" controls hidden></audio>
+<div id="decodeStatus" class="muted" style="margin-top:10px"></div>
+</section>
+<section class="card">
+<h2>3. 別の端末で読み取る</h2>
+<p class="note">このHTMLを開いた端末でQR画像を読み込むほか、別のスマートフォンのカメラアプリでQRを読み取ってデータ文字列を取得する方式にも対応できます。まずは画像アップロードによる復元を実装しています。</p>
+<div class="warn">この試作版はCodec 2のWASMファイルを初回にインターネットから読み込みます。録音音声そのものは外部サーバーへ送信しません。</div>
+</section>
+</div>
+<section class="card note">
+<b>試作版の仕様と制限</b><br>
+・Codec 2の1200 bit/sを基本設定にしています。音声は電話よりさらに帯域が狭い、無線通信向けの音質です。<br>
+・10秒で圧縮データは概ね1,500 bytes。QRコード化の際にBase64表現にするため、文字列は約2,000文字になります。QRの誤り訂正レベルMで格納できる範囲を狙います。<br>
+・QRコードの印刷サイズやカメラ性能によって読み取りやすさは変わります。<br>
+・マイク録音はHTTPSまたはlocalhostで開いた場合に利用できます。ブラウザがマイク使用を許可する必要があります。
+</section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script src="https://rameshvarun.github.io/codec2-emscripten/build/c2enc.js"></script>
+<script src="https://rameshvarun.github.io/codec2-emscripten/build/c2dec.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const status = s => $('status').textContent = s;
+let mediaRecorder, chunks=[], recordedBlob=null, timer=null, started=0, qrText='', qrObject=null, currentStream=null;
+function runCodec(kind, mode, inputBytes, inName, outName){
+  return new Promise((resolve,reject)=>{
+    const factory = kind==='enc' ? window.createC2Enc : window.createC2Dec;
+    if(typeof factory!=='function'){
+      reject(new Error('Codec 2 WASMの読み込みに失敗しました。インターネット接続を確認してください。'));
+      return;
+    }
+    let finished=false;
+    const mod={
+      arguments:[mode,inName,outName],
+      locateFile:p=>'https://rameshvarun.github.io/codec2-emscripten/build/'+p,
+      preRun:()=>mod.FS.writeFile(inName,inputBytes),
+      postRun:()=>{
+        if(finished)return; finished=true;
+        try{resolve(new Uint8Array(mod.FS.readFile(outName,{encoding:'binary'})));}
+        catch(e){reject(e);}
+      },
+      onAbort:e=>{if(!finished){finished=true;reject(new Error('Codec 2実行エラー: '+e));}},
+      print:()=>{}, printErr:()=>{}
+    };
+    try{factory(mod).catch(reject);}catch(e){reject(e);}
+  });
+}
+function arrayBufferToBase64(bytes){
+  let s=''; const step=0x8000;
+  for(let i=0;i<bytes.length;i+=step)s+=String.fromCharCode(...bytes.subarray(i,i+step));
+  return btoa(s);
+}
+function base64ToBytes(s){const b=atob(s);const a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a;}
+function pcmToWav(pcm,sampleRate=8000){
+  const buf=new ArrayBuffer(44+pcm.byteLength),v=new DataView(buf);
+  const str=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));};
+  str(0,'RIFF');v.setUint32(4,36+pcm.byteLength,true);str(8,'WAVE');str(12,'fmt ');
+  v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sampleRate,true);v.setUint32(28,sampleRate*2,true);
+  v.setUint16(32,2,true);v.setUint16(34,16,true);str(36,'data');v.setUint32(40,pcm.byteLength,true);
+  new Uint8Array(buf,44).set(new Uint8Array(pcm.buffer,pcm.byteOffset,pcm.byteLength));
+  return new Blob([buf],{type:'audio/wav'});
+}
+async function blobToPcm8k(blob){
+  const ac=new (window.AudioContext||window.webkitAudioContext)();
+  const decoded=await ac.decodeAudioData(await blob.arrayBuffer());
+  const frames=Math.min(Math.floor(decoded.duration*8000),80000);
+  const offline=new OfflineAudioContext(1,frames,8000);
+  const src=offline.createBufferSource();src.buffer=decoded;
+  src.connect(offline.destination);src.start();
+  const rendered=await offline.startRendering();await ac.close();
+  const f=rendered.getChannelData(0), pcm=new Int16Array(f.length);
+  let peak=0;for(let i=0;i<f.length;i++)peak=Math.max(peak,Math.abs(f[i]));
+  const gain=peak>0?Math.min(0.92/peak,4):1;
+  for(let i=0;i<f.length;i++)pcm[i]=Math.max(-32768,Math.min(32767,Math.round(f[i]*gain*32767)));
+  return new Uint8Array(pcm.buffer);
+}
+function renderQR(text){
+  $('qr').innerHTML='';
+  qrObject=new QRCode($('qr'),{text,width:320,height:320,correctLevel:QRCode.CorrectLevel.M});
+  qrText=text;
+}
+$('record').onclick=async()=>{
+  try{
+    currentStream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1, echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+    chunks=[];mediaRecorder=new MediaRecorder(currentStream);
+    mediaRecorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+    mediaRecorder.onstop=()=>{
+      recordedBlob=new Blob(chunks,{type:mediaRecorder.mimeType||'audio/webm'});
+      $('make').disabled=false;$('preview').src=URL.createObjectURL(recordedBlob);$('preview').hidden=false;
+      status('録音完了。音声を確認して「音声を圧縮してQR化」を押してください。');
+      currentStream.getTracks().forEach(t=>t.stop());
+    };
+    mediaRecorder.start();started=Date.now();
+    $('record').disabled=true;$('stop').disabled=false;$('make').disabled=true;
+    timer=setInterval(()=>{
+      const sec=Math.min(10,(Date.now()-started)/1000);
+      $('recordingInfo').textContent=`録音時間：${sec.toFixed(1)} / 10.0 秒`;
+      $('meter').style.width=(sec*10)+'%';
+      if(sec>=10) $('stop').click();
+    },100);
+    status('録音中… 最大10秒です。');
+  }catch(e){status('マイクを利用できません: '+e.message+'\\nHTTPSまたはlocalhostで開き、マイク使用を許可してください。');}
+};
+$('stop').onclick=()=>{
+  if(mediaRecorder&&mediaRecorder.state!=='inactive')mediaRecorder.stop();
+  clearInterval(timer);$('record').disabled=false;$('stop').disabled=true;
+};
+$('make').onclick=async()=>{
+  try{
+    $('make').disabled=true;status('音声を8 kHzに変換し、Codec 2で圧縮しています…');
+    const pcm=await blobToPcm8k(recordedBlob);
+    const mode=$('mode').value;
+    const encoded=await runCodec('enc',mode,pcm,'voice.raw','voice.bit');
+    // Binary payload: short header + one Base64 layer (avoid JSON/Base64 double expansion).
+    const text='VQR1|'+mode+'|8000|'+arrayBufferToBase64(encoded);
+    const byteLength=new TextEncoder().encode(text).length;
+    if(byteLength>2300) throw new Error('データが大きすぎてQRコードに収まりません（'+byteLength+' bytes）。録音時間を短くするか1200 bit/sを選んでください。');
+    renderQR(text);
+    $('download').disabled=false;
+    status(`QRコードを作成しました。\\n圧縮データ: ${encoded.length.toLocaleString()} bytes\\nQR格納文字列: ${byteLength.toLocaleString()} bytes\\n録音: ${(pcm.length/16000).toFixed(1)} 秒\\nモード: ${mode} bit/s`);
+  }catch(e){status('作成エラー: '+e.message);}
+  finally{$('make').disabled=false;}
+};
+$('download').onclick=()=>{
+  const canvas=$('qr').querySelector('canvas');
+  const img=$('qr').querySelector('img');
+  const url=canvas?canvas.toDataURL('image/png'):img?.src;
+  if(!url)return;
+  const a=document.createElement('a');a.href=url;a.download='voice-qr.png';a.click();
+};
+$('qrfile').onchange=()=>{$('decode').disabled=!$('qrfile').files.length;$('decodeStatus').textContent='画像を選択しました。';};
+$('decode').onclick=async()=>{
+  try{
+    $('decode').disabled=true;$('decodeStatus').textContent='QRコードを解析しています…';
+    const file=$('qrfile').files[0], img=new Image();img.src=URL.createObjectURL(file);await img.decode();
+    const canvas=document.createElement('canvas');canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0);
+    const found=jsQR(ctx.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height);
+    if(!found)throw new Error('QRコードを検出できませんでした。画像の解像度や明るさを確認してください。');
+    if(!found.data.startsWith('VQR1:'))throw new Error('このQRコードは音声QR形式ではありません。');
+    const parts=found.data.split('|');
+    if(parts.length!==4||parts[0]!=='VQR1')throw new Error('未対応の音声QR形式です。');
+    const mode=parts[1], sampleRate=Number(parts[2]);
+    if(!['1200','1300','1600'].includes(mode)||sampleRate!==8000)throw new Error('音声QRの設定が不正です。');
+    $('decodeStatus').textContent='Codec 2で音声を復元しています…';
+    const bytes=base64ToBytes(parts[3]);
+    const pcm=await runCodec('dec',mode,bytes,'voice.bit','voice.raw');
+    const wav=pcmToWav(new Int16Array(pcm.buffer,pcm.byteOffset,Math.floor(pcm.byteLength/2)),sampleRate);
+    $('playback').src=URL.createObjectURL(wav);$('playback').hidden=false;
+    $('decodeStatus').textContent=`復元完了。圧縮データ ${bytes.length} bytes / Codec 2 ${mode} bit/s`;
+    $('playback').play().catch(()=>{});
+  }catch(e){$('decodeStatus').textContent='復元エラー: '+e.message;}
+  finally{$('decode').disabled=false;}
+};
+})();
+</script>
+</body>
+</html>
