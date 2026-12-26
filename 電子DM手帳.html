@@ -3,12 +3,36 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>糖尿病網膜症 眼科連携手帳</title>
+  <title>糖尿病網膜症連携手帳(電子版)</title>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
     :root { --primary: #0f766e; --bg: #f8fafc; }
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: #1e293b; margin: 0; padding: 0 0 80px 0; }
-    header { background: var(--primary); color: white; padding: 14px 16px; text-align: center; font-weight: bold; font-size: 1.1rem; }
+    header {
+      position: relative;
+      background: var(--primary);
+      color: white;
+      padding: 14px 76px 14px 16px;
+      text-align: center;
+      font-weight: bold;
+      font-size: 1.05rem;
+    }
+    .help-btn {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: rgba(255, 255, 255, 0.2);
+      color: white;
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 0.78rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .help-btn:active { background: rgba(255, 255, 255, 0.35); }
+
     .container { max-width: 500px; margin: 0 auto; padding: 16px; }
     .tab-content { display: none; }
     .tab-content.active { display: block; }
@@ -63,11 +87,83 @@
       background: #166534; color: white; padding: 12px 24px; border-radius: 8px;
       font-weight: bold; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 1000; display: none;
     }
+
+    /* HELPモーダル */
+    .help-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 2000;
+      padding: 16px;
+      box-sizing: border-box;
+      overflow-y: auto;
+    }
+    .help-overlay.active { display: flex; align-items: flex-start; justify-content: center; }
+    .help-modal {
+      background: white;
+      width: 100%;
+      max-width: 500px;
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+      overflow: hidden;
+      margin: 12px 0 32px 0;
+    }
+    .help-modal-header {
+      background: var(--primary);
+      color: white;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: bold;
+      font-size: 1.05rem;
+    }
+    .help-close-x {
+      background: none;
+      border: none;
+      color: white;
+      font-size: 1.4rem;
+      line-height: 1;
+      cursor: pointer;
+      padding: 0 4px;
+    }
+    .help-modal-body {
+      padding: 16px;
+      font-size: 0.92rem;
+      line-height: 1.6;
+      color: #334155;
+    }
+    .help-section { margin-bottom: 18px; }
+    .help-section:last-child { margin-bottom: 8px; }
+    .help-section h3 {
+      margin: 0 0 8px 0;
+      font-size: 0.98rem;
+      color: var(--primary);
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 4px;
+    }
+    .help-section p { margin: 0 0 6px 0; }
+    .help-section ol, .help-section ul { margin: 4px 0 0 0; padding-left: 20px; }
+    .help-section li { margin-bottom: 4px; }
+    .stage-legend { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+    .legend-item { display: flex; align-items: center; gap: 8px; font-size: 0.88rem; }
+    .legend-dot { width: 12px; height: 12px; border-radius: 999px; flex-shrink: 0; }
+    .help-note {
+      background: #f1f5f9;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.85rem;
+      color: #475569;
+    }
   </style>
 </head>
 <body>
   <div id="success-toast" class="success-toast"></div>
-  <header>糖尿病網膜症 眼科連携手帳</header>
+  <header>
+    糖尿病網膜症連携手帳(電子版)
+    <button type="button" class="help-btn" onclick="openHelp()" aria-label="操作方法を開く">HELP</button>
+  </header>
 
   <div class="container">
     <div id="tab-home" class="tab-content active">
@@ -110,6 +206,60 @@
     </div>
   </div>
 
+  <!-- HELPモーダル -->
+  <div id="help-overlay" class="help-overlay" onclick="handleHelpBackdropClick(event)">
+    <div class="help-modal" role="dialog" aria-modal="true" aria-labelledby="help-title">
+      <div class="help-modal-header">
+        <span id="help-title">操作方法ガイド</span>
+        <button type="button" class="help-close-x" onclick="closeHelp()" aria-label="閉じる">&times;</button>
+      </div>
+      <div class="help-modal-body">
+        <div class="help-section">
+          <h3>1. この手帳について</h3>
+          <p>眼科で受け取ったQRコードを読み取ることで、糖尿病網膜症のステージや受診日をスマートフォン内に記録し、内科・かかりつけ医へ簡単に提示できる電子手帳です。</p>
+          <div class="help-note">記録データはお使いのスマートフォン内にのみ保存され、外部サーバーへ送信されることはありません。</div>
+        </div>
+
+        <div class="help-section">
+          <h3>2. QRコードの読み取り方（QR読取タブ）</h3>
+          <ol>
+            <li>画面下の「<strong>QR読取</strong>」またはホーム画面の「<strong>＋ 新しいQRコードを読み取る</strong>」をタップします。</li>
+            <li>カメラが起動したら、眼科で提示されたQRコードを枠内に収めてください。読み取りが完了すると自動で保存されます。</li>
+            <li>カメラが起動しない場合は、「<strong>写真からQRコードを読み取る</strong>」から撮影した画像を選んで読み取ることもできます。</li>
+          </ol>
+        </div>
+
+        <div class="help-section">
+          <h3>3. 提示画面の見方</h3>
+          <p>最新の眼科受診記録が表示されます。カード上部の帯とバッジの色で網膜症のステージを示しています。</p>
+          <div class="stage-legend">
+            <div class="legend-item"><span class="legend-dot" style="background:#16a34a;"></span><span><strong>異常なし</strong>（緑）</span></div>
+            <div class="legend-item"><span class="legend-dot" style="background:#ca8a04;"></span><span><strong>単純型糖尿病網膜症</strong>（黄）</span></div>
+            <div class="legend-item"><span class="legend-dot" style="background:#ea580c;"></span><span><strong>増殖前糖尿病網膜症</strong>（橙）</span></div>
+            <div class="legend-item"><span class="legend-dot" style="background:#dc2626;"></span><span><strong>増殖糖尿病網膜症</strong>（赤）</span></div>
+          </div>
+          <p style="margin-top:8px;">また、最終受診日と受診間隔から「<strong>次回受診目安</strong>」が自動計算されて表示されます。</p>
+        </div>
+
+        <div class="help-section">
+          <h3>4. 受診歴の確認と削除（受診歴タブ）</h3>
+          <p>過去の記録が日付の新しい順に一覧表示されます。誤って読み込んだ記録などは、右上の「<strong>削除</strong>」ボタンから個別に削除できます。</p>
+        </div>
+
+        <div class="help-section">
+          <h3>5. データの保存・引き継ぎ（保存タブ）</h3>
+          <ul>
+            <li><strong>バックアップ：</strong>「履歴をファイルに保存」を押すと、記録をJSONファイルとして端末に保存できます。</li>
+            <li><strong>復元：</strong>機種変更後などに「ファイルから復元」を押し、保存したJSONファイルを選ぶと履歴が復元されます。</li>
+          </ul>
+          <div class="help-note" style="margin-top:8px;">ブラウザの履歴やサイトデータを消去すると記録も消えるため、定期的なバックアップをおすすめします。</div>
+        </div>
+
+        <button type="button" class="btn btn-primary" style="margin-top: 8px; margin-bottom: 0;" onclick="closeHelp()">閉じる</button>
+      </div>
+    </div>
+  </div>
+
   <nav>
     <button id="nav-home" class="active" onclick="switchTab('home')">提示画面</button>
     <button id="nav-scan" onclick="switchTab('scan')">QR読取</button>
@@ -132,6 +282,18 @@
     };
 
     let html5QrCode = null;
+
+    function openHelp() {
+      document.getElementById('help-overlay').classList.add('active');
+    }
+
+    function closeHelp() {
+      document.getElementById('help-overlay').classList.remove('active');
+    }
+
+    function handleHelpBackdropClick(event) {
+      if (event.target === event.currentTarget) closeHelp();
+    }
 
     function escapeHtml(str) {
       return String(str).replace(/[&<>"']/g, (c) => ({
@@ -167,7 +329,7 @@
       const hasHospital = r.h && r.h.trim();
       const stageText = stageLabels[r.s] || "不明";
       const nextVisit = calcNextVisitDate(r.d, r.ic);
-      const nextVisitHtml = nextVisit ? `<span style="font-size: 0.9rem; color: #64748b; margin-left: 6px;">(${escapeHtml(nextVisit)}まで)</span>` : '';
+      const nextVisitHtml = nextVisit ? `<span style="font-size: 0.9rem; color: #64748b; margin-left: 6px;">(${escapeHtml(nextVisit)}頃)</span>` : '';
       container.innerHTML = `
         <div class="status-card stage-${escapeHtml(r.s)}">
           <div style="font-size: 0.85rem; color: #64748b;">現在の糖尿病網膜症ステージ</div>
@@ -263,7 +425,6 @@
       const n = parts.slice(5).join('|').trim() || undefined;
       return { v: 1, d, s, i, ic, ...(n ? { n } : {}) };
     }
-
 
     function calcNextVisitDate(dateStr, intervalCode) {
       if (!dateStr || !intervalCode || intervalCode === 'as') return null;
