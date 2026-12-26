@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>電子版糖尿病手帳 - 入力画面</title>
+  <style>
+    :root {
+      --bg-color: #f4f6f9;
+      --card-bg: #ffffff;
+      --text-color: #333333;
+      --accent-color: #0f766e;
+      --border-color: #e5e7eb;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      margin: 0;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .container {
+      max-width: 960px;
+      width: 100%;
+      background: var(--card-bg);
+      padding: 24px;
+      border-radius: 12px;
+      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+      box-sizing: border-box;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      margin-top: 0;
+      margin-bottom: 8px;
+      color: #1e293b;
+    }
+
+    .notice {
+      font-size: 0.85rem;
+      color: #059669;
+      background-color: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      padding: 8px 12px;
+      border-radius: 6px;
+      margin-bottom: 20px;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 768px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      margin-bottom: 18px;
+    }
+
+    label.section-label {
+      font-size: 0.92rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: #475569;
+    }
+
+    input[type="date"],
+    textarea,
+    input[type="text"] {
+      padding: 10px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      font-size: 1rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s;
+      box-sizing: border-box;
+      width: 100%;
+    }
+
+    input[type="date"]:focus,
+    textarea:focus,
+    input[type="text"]:focus {
+      border-color: var(--accent-color);
+    }
+
+    .date-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .date-row input[type="date"] {
+      flex: 1;
+    }
+
+    .hospital-badge {
+      font-size: 0.85rem;
+      color: #0f766e;
+      background: #ccfbf1;
+      padding: 6px 12px;
+      border-radius: 6px;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+
+    .hospital-badge.empty {
+      color: #94a3b8;
+      background: #f1f5f9;
+      font-weight: normal;
+    }
+
+    .radio-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .radio-grid.intervals {
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .radio-grid label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 8px;
+      border: 2px solid var(--border-color);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #334155;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s;
+      user-select: none;
+    }
+
+    .radio-grid input {
+      display: none;
+    }
+
+    .radio-grid label:has(input:checked) {
+      border-color: var(--accent-color);
+      background-color: #ccfbf1;
+      color: #0f766e;
+    }
+
+    .stage-0:has(input:checked) { border-color: #16a34a !important; background-color: #dcfce7 !important; color: #166534 !important; }
+    .stage-1:has(input:checked) { border-color: #ca8a04 !important; background-color: #fef9c3 !important; color: #854d0e !important; }
+    .stage-2:has(input:checked) { border-color: #ea580c !important; background-color: #ffedd5 !important; color: #9a3412 !important; }
+    .stage-3:has(input:checked) { border-color: #dc2626 !important; background-color: #fee2e2 !important; color: #991b1b !important; }
+
+    .note-section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    #note {
+      font-size: 1rem;
+      resize: vertical;
+    }
+
+    .preset-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .preset-label {
+      font-size: 0.8rem;
+      color: #64748b;
+    }
+
+    .preset-toggle {
+      font-size: 0.75rem;
+      color: #0f766e;
+      background: none;
+      border: none;
+      cursor: pointer;
+      text-decoration: underline;
+      padding: 0;
+    }
+
+    .preset-toggle:hover {
+      color: #134e4a;
+    }
+
+    .preset-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .preset-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 12px;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      color: #334155;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+
+    .preset-chip:hover {
+      background: #e2e8f0;
+      border-color: #cbd5e1;
+    }
+
+    .preset-chip .chip-action {
+      display: none;
+      font-size: 0.75rem;
+      color: #94a3b8;
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 0 2px;
+      line-height: 1;
+    }
+
+    .preset-chip .chip-action:hover {
+      color: #dc2626;
+    }
+
+    .editing .preset-chip {
+      background: #fffbeb;
+      border-color: #fde68a;
+      cursor: default;
+    }
+
+    .editing .preset-chip .insert-btn {
+      cursor: pointer;
+    }
+
+    .editing .preset-chip .chip-action {
+      display: inline;
+    }
+
+    .preset-edit-panel {
+      display: none;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 12px;
+      gap: 8px;
+      flex-direction: column;
+    }
+
+    .preset-edit-panel.active {
+      display: flex;
+    }
+
+    .preset-edit-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .preset-edit-row input {
+      flex: 1;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+    }
+
+    .btn-small {
+      padding: 6px 14px;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-small.primary {
+      background-color: var(--accent-color);
+      color: white;
+    }
+
+    .btn-small:hover {
+      opacity: 0.85;
+    }
+
+    .preset-edit-hint {
+      font-size: 0.75rem;
+      color: #64748b;
+      margin: 0;
+    }
+
+    .qr-card {
+      border: 1px solid #93c5fd;
+      border-radius: 10px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: #eff6ff;
+    }
+
+    .qr-card h2 {
+      font-size: 1.05rem;
+      margin-top: 0;
+      margin-bottom: 12px;
+      color: #1e40af;
+    }
+
+    .qr-code-box {
+      background: #ffffff;
+      padding: 16px;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      min-width: 300px;
+      min-height: 300px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: zoom-in;
+      box-sizing: border-box;
+    }
+
+    .qr-code-box canvas,
+    .qr-code-box img {
+      max-width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .summary-box {
+      width: 100%;
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 12px;
+      margin-top: 14px;
+      font-size: 0.88rem;
+      line-height: 1.6;
+      box-sizing: border-box;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 10px 12px;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 10px;
+      transition: opacity 0.15s;
+    }
+
+    .btn:hover {
+      opacity: 0.9;
+    }
+
+    .btn-primary {
+      background-color: var(--accent-color);
+      color: #ffffff;
+    }
+
+    .btn-secondary {
+      background-color: #ffffff;
+      color: var(--accent-color);
+      border: 1px solid var(--accent-color);
+    }
+
+    .btn-muted {
+      background-color: #e2e8f0;
+      color: #334155;
+    }
+
+    .hint {
+      font-size: 0.72rem;
+      color: #64748b;
+      margin-top: 10px;
+      word-break: break-all;
+      text-align: left;
+      width: 100%;
+    }
+
+    .status-msg {
+      font-size: 0.8rem;
+      color: #0f766e;
+      min-height: 1.2em;
+      margin-top: 6px;
+    }
+
+    .readability-tips {
+      width: 100%;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 6px;
+      padding: 10px;
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: #166534;
+      box-sizing: border-box;
+    }
+
+    .readability-tips ul {
+      margin: 4px 0 0 18px;
+      padding: 0;
+    }
+
+    .readability-tips li {
+      margin-bottom: 2px;
+    }
+
+    .payload-info {
+      width: 100%;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      margin-top: 8px;
+      font-size: 0.75rem;
+      color: #64748b;
+      box-sizing: border-box;
+      text-align: center;
+    }
+
+    .io-section {
+      margin-top: 20px;
+      padding: 14px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+    }
+
+    .io-section h3 {
+      font-size: 0.95rem;
+      margin: 0 0 10px 0;
+      color: #334155;
+    }
+
+    .io-buttons {
+      display: flex;
+      gap: 8px;
+    }
+
+    .io-buttons .btn {
+      margin-top: 0;
+      font-size: 0.85rem;
+    }
+
+    .io-buttons label.btn {
+      display: inline-block;
+      text-align: center;
+      box-sizing: border-box;
+    }
+
+    .setting-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      margin-top: 6px;
+    }
+
+    .setting-row input {
+      flex: 1;
+    }
+
+    .qr-modal {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.85);
+      z-index: 2000;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      cursor: zoom-out;
+    }
+    .qr-modal.active { display: flex; }
+    .qr-modal-content {
+      background: white;
+      padding: 24px;
+      border-radius: 12px;
+      text-align: center;
+      max-width: 90vw;
+    }
+    .qr-modal-content img,
+    .qr-modal-content canvas {
+      max-width: 70vh;
+      max-height: 70vh;
+      width: auto;
+      height: auto;
+    }
+    .qr-modal-hint {
+      color: white;
+      margin-top: 12px;
+      font-size: 0.9rem;
+      text-align: center;
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+      }
+      .container {
+        box-shadow: none;
+        padding: 0;
+      }
+      h1, .notice, .input-panel, .no-print {
+        display: none !important;
+      }
+      .main-grid {
+        display: block;
+      }
+      .qr-card {
+        background: #ffffff;
+        border: 1px solid #000000;
+        max-width: 400px;
+        margin: 20px auto;
+      }
+      .qr-code-box {
+        min-width: 340px;
+        min-height: 340px;
+      }
+    }
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+</head>
+<body>
+
+<div class="container">
+  <h1>眼科用：電子版糖尿病手帳 - 入力画面</h1>
+  <div class="notice">
+    生成されたQRコードを患者さんに専用アプリから読み込んでもらって下さい。
+  </div>
+
+  <div class="main-grid">
+    <!-- 左：入力フォーム -->
+    <div class="input-panel">
+      <div class="input-group">
+        <label class="section-label" for="visit-date">眼科受診日</label>
+        <div class="date-row">
+          <input type="date" id="visit-date">
+          <span id="hospital-display" class="hospital-badge empty">病院名が未設定です。</span>
+        </div>
+      </div>
+
+      <div class="input-group">
+        <label class="section-label">現在の糖尿病網膜症ステージ</label>
+        <div class="radio-grid">
+          <label class="stage-0"><input type="radio" name="stage" value="0" checked><span>異常なし</span></label>
+          <label class="stage-1"><input type="radio" name="stage" value="1"><span>単純型糖尿病網膜症</span></label>
+          <label class="stage-2"><input type="radio" name="stage" value="2"><span>増殖前糖尿病網膜症</span></label>
+          <label class="stage-3"><input type="radio" name="stage" value="3"><span>増殖糖尿病網膜症</span></label>
+        </div>
+      </div>
+
+      <div class="input-group">
+        <label class="section-label">受診間隔</label>
+        <div class="radio-grid intervals">
+          <label><input type="radio" name="interval" value="2週間"><span>2週間</span></label>
+          <label><input type="radio" name="interval" value="1ヶ月"><span>1ヶ月</span></label>
+          <label><input type="radio" name="interval" value="2ヶ月"><span>2ヶ月</span></label>
+          <label><input type="radio" name="interval" value="3ヶ月" checked><span>3ヶ月</span></label>
+          <label><input type="radio" name="interval" value="4ヶ月"><span>4ヶ月</span></label>
+          <label><input type="radio" name="interval" value="6ヶ月"><span>6ヶ月</span></label>
+          <label><input type="radio" name="interval" value="1年"><span>1年</span></label>
+          <label><input type="radio" name="interval" value="随時"><span>随時</span></label>
+        </div>
+      </div>
+
+      <div class="input-group" style="margin-bottom: 0;">
+        <label class="section-label" for="note">その他備考（自由に入力して下さい）</label>
+
+        <div class="note-section">
+          <textarea id="note" rows="4" placeholder="空欄のままでもQRコードを作成できます"></textarea>
+
+          <div class="preset-toolbar">
+            <span class="preset-label">定型文を挿入：</span>
+            <button type="button" class="preset-toggle" id="preset-edit-toggle" onclick="toggleEditMode()">定型文を編集</button>
+          </div>
+
+          <div class="preset-chips" id="preset-container"></div>
+
+          <div class="preset-edit-panel" id="preset-edit-panel">
+            <p class="preset-edit-hint">新しい定型文を追加：</p>
+            <div class="preset-edit-row">
+              <input type="text" id="new-preset-text" placeholder="例：硝子体出血あり。">
+              <button type="button" class="btn-small primary" onclick="addCustomPreset()">追加</button>
+            </div>
+            <p class="preset-edit-hint" style="margin-top:4px;">
+              各定型文の × をクリックで削除。編集モード中はボタンを直接クリックしても挿入されます。
+              <button type="button" style="background:none;border:none;color:#0f766e;text-decoration:underline;cursor:pointer;padding:0;font-size:0.75rem;" onclick="resetPresets()">定型文を初期化</button>
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 設定セクション -->
+      <div class="io-section no-print">
+        <h3>設定</h3>
+        <label style="font-size:0.85rem;color:#475569;font-weight:600;">受診病院名</label>
+        <div class="setting-row">
+          <input type="text" id="hospital-name" placeholder="例：山田眼科クリニック">
+          <button type="button" class="btn-small primary" onclick="saveHospital()">保存</button>
+        </div>
+        <p style="font-size:0.75rem;color:#94a3b8;margin:6px 0 0 0;">
+          病院名を設定すると、QRコードに病院情報が含まれ、受診日の右横に表示されます。
+        </p>
+      </div>
+
+      <!-- JSON入出力セクション -->
+      <div class="io-section no-print">
+        <h3>データ入出力（JSON）</h3>
+        <p style="font-size: 0.8rem; color: #64748b; margin: 0 0 10px 0;">
+          入力内容をJSONファイルに保存したり、以前のデータを読み込んだりできます。
+        </p>
+        <div class="io-buttons">
+          <button type="button" class="btn btn-primary" onclick="exportJson()">JSONで保存</button>
+          <label class="btn btn-secondary">
+            JSONを読込
+            <input type="file" accept=".json" style="display: none;" onchange="importJson(event)">
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右：QRコード表示・印刷パネル -->
+    <div class="qr-card">
+      <h2>患者提示用 QRコード</h2>
+      <div id="qr-output" class="qr-code-box" onclick="openQrModal()" title="クリックで拡大"></div>
+      <div id="qr-modal" class="qr-modal" onclick="closeQrModal()">
+        <div class="qr-modal-content" onclick="event.stopPropagation()">
+          <div id="qr-modal-output"></div>
+        </div>
+        <div class="qr-modal-hint">画面のどこかをタップして閉じる</div>
+      </div>
+      <div id="summary-box" class="summary-box"></div>
+
+      <button type="button" class="btn btn-primary no-print" onclick="window.print()">QRコードを印刷</button>
+      <button type="button" class="btn btn-secondary no-print" onclick="copyPayload()">データをコピー</button>
+      <button type="button" class="btn btn-muted no-print" onclick="resetForm()">次患者用にリセット</button>
+
+      <div class="readability-tips no-print">
+        <strong>読み取りやすくするコツ</strong>
+        <ul>
+          <li>QRコードをタップすると拡大表示できます（より読み取りやすくなります）</li>
+          <li>印刷時はインクがにじまないよう、レーザープリンタを推奨します</li>
+          <li>スマホ読み取り時は、QRコードの周囲に白い余白があると認識しやすいです</li>
+        </ul>
+      </div>
+
+      <div id="payload-info" class="payload-info no-print"></div>
+      <div id="status-msg" class="status-msg no-print"></div>
+      <div id="raw-payload" class="hint no-print"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const PREFIX = "DMRET";
+  const STAGE_LABELS = {
+    0: "異常なし",
+    1: "単純型糖尿病網膜症",
+    2: "増殖前糖尿病網膜症",
+    3: "増殖糖尿病網膜症"
+  };
+
+  const DEFAULT_PRESETS = [
+    "白内障あり(経過観察中)。",
+    "白内障あり(手術予定)。",
+    "硝子体手術後",
+    "汎網膜光凝固術後。",
+    "局所網膜光凝固術後。",
+    "糖尿病黄斑浮腫あり。",
+    "抗VEGF抗体硝子体注射を継続中。",
+    "硝子体出血あり。",
+    "網膜裂孔あり。",
+    "黄斑浮腫あり。",
+    "緑内障も治療中。",
+  ];
+
+  const PRESET_STORAGE_KEY = "dmret_input_presets";
+  const HOSPITAL_STORAGE_KEY = "dmret_hospital_name";
+
+  const INTERVAL_ENCODE = {
+    "2週間": "2w",
+    "1ヶ月": "1m",
+    "2ヶ月": "2m",
+    "3ヶ月": "3m",
+    "4ヶ月": "4m",
+    "6ヶ月": "6m",
+    "1年": "1y",
+    "随時": "as",
+  };
+
+  let currentPayload = "";
+  let isEditMode = false;
+
+  function getTodayISO() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const d = String(now.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    }[c]));
+  }
+
+  function setStatus(msg) {
+    const el = document.getElementById("status-msg");
+    el.textContent = msg;
+    clearTimeout(setStatus._timer);
+    setStatus._timer = setTimeout(() => { el.textContent = ""; }, 2500);
+  }
+
+  function sanitizeField(str) {
+    return String(str || "").replace(/\|/g, "｜").replace(/\r?\n/g, " ").trim();
+  }
+
+  // --- 病院名 ---
+  function loadHospital() {
+    try {
+      return localStorage.getItem(HOSPITAL_STORAGE_KEY) || "";
+    } catch {
+      return "";
+    }
+  }
+
+  function saveHospital() {
+    const input = document.getElementById("hospital-name");
+    const name = input.value.trim();
+    localStorage.setItem(HOSPITAL_STORAGE_KEY, name);
+    updateHospitalDisplay();
+    updateQRCode();
+    setStatus(name ? "病院名を保存しました" : "病院名をクリアしました");
+  }
+
+  function updateHospitalDisplay() {
+    const name = loadHospital();
+    const display = document.getElementById("hospital-display");
+    const input = document.getElementById("hospital-name");
+    input.value = name;
+    if (name) {
+      display.textContent = name;
+      display.classList.remove("empty");
+    } else {
+      display.textContent = "病院未設定";
+      display.classList.add("empty");
+    }
+  }
+
+  // --- 定型文 ---
+  function loadPresets() {
+    try {
+      const saved = localStorage.getItem(PRESET_STORAGE_KEY);
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return [...DEFAULT_PRESETS];
+  }
+
+  function savePresets(presets) {
+    localStorage.setItem(PRESET_STORAGE_KEY, JSON.stringify(presets));
+  }
+
+  function toggleEditMode() {
+    isEditMode = !isEditMode;
+    const toggleBtn = document.getElementById("preset-edit-toggle");
+    const editPanel = document.getElementById("preset-edit-panel");
+    const container = document.getElementById("preset-container");
+
+    if (isEditMode) {
+      toggleBtn.textContent = "編集を終了";
+      editPanel.classList.add("active");
+      container.classList.add("editing");
+    } else {
+      toggleBtn.textContent = "定型文を編集";
+      editPanel.classList.remove("active");
+      container.classList.remove("editing");
+    }
+    renderPresets();
+  }
+
+  function renderPresets() {
+    const container = document.getElementById("preset-container");
+    const presets = loadPresets();
+
+    container.innerHTML = presets.map((text, idx) => {
+      if (isEditMode) {
+        return `<span class="preset-chip">
+          <span class="insert-btn" data-action="insert" data-index="${idx}">${escapeHtml(text)}</span>
+          <button type="button" class="chip-action" data-action="remove" data-index="${idx}" title="削除">×</button>
+        </span>`;
+      }
+      return `<button type="button" class="preset-chip" data-action="insert" data-index="${idx}">${escapeHtml(text)}</button>`;
+    }).join("");
+  }
+
+  function insertPresetByIndex(index) {
+    const presets = loadPresets();
+    const text = presets[index];
+    if (typeof text !== "string") return;
+    const noteEl = document.getElementById("note");
+    const val = noteEl.value;
+    noteEl.value = val ? val + text : text;
+    updateQRCode();
+  }
+
+  function removePreset(index) {
+    const presets = loadPresets();
+    const text = presets[index];
+    if (!confirm(`「${text}」を削除しますか？`)) return;
+    presets.splice(index, 1);
+    savePresets(presets);
+    renderPresets();
+  }
+
+  function addCustomPreset() {
+    const input = document.getElementById("new-preset-text");
+    const text = input.value.trim();
+    if (!text) return;
+    const presets = loadPresets();
+    presets.push(text);
+    savePresets(presets);
+    input.value = "";
+    renderPresets();
+    setStatus("定型文を追加しました");
+  }
+
+  function resetPresets() {
+    if (!confirm("定型文を初期状態に戻しますか？追加・編集した内容は失われます。")) return;
+    savePresets([...DEFAULT_PRESETS]);
+    renderPresets();
+    setStatus("定型文を初期化しました");
+  }
+
+  // QRコード拡大モーダル
+  function openQrModal() {
+    const modal = document.getElementById("qr-modal");
+    const modalOutput = document.getElementById("qr-modal-output");
+    modalOutput.innerHTML = "";
+    if (typeof qrcode !== "undefined" && currentPayload) {
+      const ok = renderQR(modalOutput, currentPayload, 480);
+      if (ok) {
+        modal.classList.add("active");
+      } else {
+        alert("QRコードを拡大表示できません。データ量が多すぎる可能性があります。");
+      }
+    }
+  }
+
+  function closeQrModal() {
+    document.getElementById("qr-modal").classList.remove("active");
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeQrModal();
+  });
+
+  // バージョン3（平文・病院名付き）：DMRET|3|YYMMDD|stage|interval|hospital|note
+  function buildPayload(d, s, i, n, h) {
+    const shortDate = d.replace(/-/g, "").slice(2);
+    const ic = INTERVAL_ENCODE[i] || i;
+    const hc = sanitizeField(h);
+    const nc = sanitizeField(n);
+    const parts = [PREFIX, "3", shortDate, String(s), ic, hc];
+    if (nc) parts.push(nc);
+    return parts.join("|");
+  }
+
+  function renderQR(container, text, size) {
+    container.innerHTML = "";
+    if (typeof qrcode === "undefined") {
+      container.innerHTML = '<div style="color:#dc2626;font-size:0.85rem;text-align:center;">QRライブラリ未読込<br>（オフライン時は qrcode.min.js を配置）</div>';
+      return false;
+    }
+    try {
+      qrcode.stringToBytes = qrcode.stringToBytesFuncs["UTF-8"];
+      const qr = qrcode(0, "L"); // 0 = サイズ自動選択, L = 誤り訂正L（日本語を多く格納可能）
+      qr.addData(text, "Byte");
+      qr.make();
+
+      const count = qr.getModuleCount();
+      const canvas = document.createElement("canvas");
+      const scale = Math.max(2, Math.floor(size / (count + 8)));
+      const margin = 4 * scale;
+      canvas.width = count * scale + margin * 2;
+      canvas.height = count * scale + margin * 2;
+
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#000000";
+      for (let row = 0; row < count; row++) {
+        for (let col = 0; col < count; col++) {
+          if (qr.isDark(row, col)) {
+            ctx.fillRect(margin + col * scale, margin + row * scale, scale, scale);
+          }
+        }
+      }
+      canvas.style.width = "100%";
+      canvas.style.maxWidth = size + "px";
+      canvas.style.height = "auto";
+      container.appendChild(canvas);
+      return true;
+    } catch (e) {
+      const byteLen = new Blob([text]).size;
+      container.innerHTML = '<div style="color:#dc2626;font-size:0.85rem;text-align:center;padding:10px;">' +
+        '<strong>QR生成エラー</strong><br>' +
+        '文字数: ' + text.length + '<br>' +
+        'バイト数: ' + byteLen + '<br>' +
+        '備考を短くしてお試しください' +
+        '</div>';
+      return false;
+    }
+  }
+
+  function updateQRCode() {
+    const d = document.getElementById("visit-date").value || getTodayISO();
+    const s = Number(document.querySelector('input[name="stage"]:checked').value);
+    const i = document.querySelector('input[name="interval"]:checked').value;
+    const n = document.getElementById("note").value.trim();
+    const h = loadHospital();
+
+    currentPayload = buildPayload(d, s, i, n, h);
+
+    const qrEl = document.getElementById("qr-output");
+    const ok = renderQR(qrEl, currentPayload, 280);
+
+    const byteLen = new Blob([currentPayload]).size;
+    const maxBytes = 1200;
+    const charWarning = byteLen > maxBytes
+      ? `<div style="margin-top:6px;font-size:0.78rem;color:#dc2626;font-weight:bold;">⚠️ データ量が大きくなっています (${byteLen} / 目安${maxBytes}バイト)。QRコードの読取精度が低下する可能性があります。</div>`
+      : `<div style="margin-top:6px;font-size:0.78rem;color:#64748b;">備考文字数: ${n.length} 文字</div>`;
+
+    let summaryHtml = `<strong>受診日：</strong>${escapeHtml(d)}<br>`;
+    if (h) {
+      summaryHtml += `<strong>受診病院：</strong>${escapeHtml(h)}<br>`;
+    }
+    summaryHtml +=
+      `<strong>受診間隔：</strong>${escapeHtml(i)}<br>` +
+      `<strong>ステージ：</strong>${escapeHtml(STAGE_LABELS[s])}<br>` +
+      `<strong>備考：</strong>${n ? escapeHtml(n) : "（なし）"}`;
+    summaryHtml += charWarning;
+
+    document.getElementById("summary-box").innerHTML = summaryHtml;
+    document.getElementById("payload-info").textContent =
+      `データ長: ${currentPayload.length}文字 / ${byteLen}バイト（平文）`;
+    document.getElementById("raw-payload").textContent =
+      (ok ? "" : "[生成失敗] ") + currentPayload;
+  }
+
+  function copyPayload() {
+    if (!currentPayload) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(currentPayload)
+        .then(() => setStatus("コピーしました"))
+        .catch(() => setStatus("手動でコピーしてください"));
+    } else {
+      setStatus("手動でコピーしてください");
+    }
+  }
+
+  function resetForm() {
+    document.getElementById("visit-date").value = getTodayISO();
+    document.querySelector('input[name="stage"][value="0"]').checked = true;
+    document.querySelector('input[name="interval"][value="3ヶ月"]').checked = true;
+    document.getElementById("note").value = "";
+    updateQRCode();
+    setStatus("リセットしました");
+  }
+
+  function exportJson() {
+    const d = document.getElementById("visit-date").value || getTodayISO();
+    const s = Number(document.querySelector('input[name="stage"]:checked').value);
+    const i = document.querySelector('input[name="interval"]:checked').value;
+    const n = document.getElementById("note").value.trim();
+    const h = loadHospital();
+
+    const data = {
+      version: 3,
+      app: "dmret-input",
+      date: d,
+      stage: s,
+      stageLabel: STAGE_LABELS[s],
+      interval: i,
+      hospital: h,
+      note: n || "",
+      presets: loadPresets(),
+      exportedAt: new Date().toISOString()
+    };
+
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `dmret_${d}${h ? '_' + h : ''}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setStatus("JSONファイルを保存しました");
+  }
+
+  function importJson(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const data = JSON.parse(e.target.result);
+        if (data.date) document.getElementById("visit-date").value = data.date;
+        if (typeof data.stage === "number") {
+          const radio = document.querySelector(`input[name="stage"][value="${data.stage}"]`);
+          if (radio) radio.checked = true;
+        }
+        if (data.interval) {
+          const radio = document.querySelector(`input[name="interval"][value="${data.interval}"]`);
+          if (radio) radio.checked = true;
+        }
+        if (typeof data.note === "string") {
+          document.getElementById("note").value = data.note;
+        }
+        if (typeof data.hospital === "string") {
+          localStorage.setItem(HOSPITAL_STORAGE_KEY, data.hospital);
+          updateHospitalDisplay();
+        }
+        if (Array.isArray(data.presets)) {
+          savePresets(data.presets);
+          renderPresets();
+        }
+        updateQRCode();
+        setStatus("JSONファイルを読み込みました");
+      } catch (err) {
+        alert("JSONファイルの読み込みに失敗しました。");
+      }
+    };
+    reader.readAsText(file);
+    event.target.value = "";
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const dateInput = document.getElementById("visit-date");
+    dateInput.value = getTodayISO();
+
+    document.querySelectorAll("input, textarea, select").forEach((el) => {
+      el.addEventListener("input", updateQRCode);
+      el.addEventListener("change", updateQRCode);
+    });
+
+    document.getElementById("preset-container").addEventListener("click", (e) => {
+      const target = e.target.closest("[data-action]");
+      if (!target) return;
+      const idx = Number(target.dataset.index);
+      if (target.dataset.action === "insert") {
+        insertPresetByIndex(idx);
+      } else if (target.dataset.action === "remove") {
+        removePreset(idx);
+      }
+    });
+
+    const newPresetInput = document.getElementById("new-preset-text");
+    newPresetInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        addCustomPreset();
+      }
+    });
+
+    const hospitalInput = document.getElementById("hospital-name");
+    hospitalInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        saveHospital();
+      }
+    });
+
+    updateHospitalDisplay();
+    renderPresets();
+    updateQRCode();
+  });
+</script>
+
+</body>
+</html>
