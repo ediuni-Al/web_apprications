@@ -590,7 +590,7 @@
         <label class="section-label" for="note">その他備考（自由に入力して下さい）</label>
 
         <div class="note-section">
-          <textarea id="note" rows="4" placeholder="空欄のままでもQRコードを作成できます"></textarea>
+          <textarea id="note" rows="4" placeholder="視力/治療内容/注意点等の追記はこちらへ。"></textarea>
 
           <div class="preset-toolbar">
             <span class="preset-label">定型文を挿入：</span>
@@ -684,6 +684,7 @@
   };
 
   const DEFAULT_PRESETS = [
+    "矯正視力:右眼= 左眼=。",
     "白内障あり(経過観察中)。",
     "白内障あり(手術予定)。",
     "硝子体手術後",
@@ -739,8 +740,17 @@
     setStatus._timer = setTimeout(() => { el.textContent = ""; }, 2500);
   }
 
+  // 改行コードを保持するため \n（2文字）へエスケープ（パイプは全角へ置換）
+  // ユーザー入力の \n と区別できるよう、先に \ を \\ へ退避してから改行を \n 化
   function sanitizeField(str) {
-    return String(str || "").replace(/\|/g, "｜").replace(/\r?\n/g, " ").trim();
+    const normalized = String(str || "")
+      .replace(/\|/g, "｜")
+      .replace(/\r\n|\r|\n/g, "\n")
+      .trim();
+    const lines = normalized.split("\n").map((line) =>
+      line.replace(/\\/g, "\\\\")
+    );
+    return lines.join("\\n");
   }
 
   // --- 病院名 ---
@@ -970,7 +980,7 @@
 
     document.getElementById("summary-box").innerHTML = summaryHtml;
     document.getElementById("payload-info").textContent =
-      `データ長: ${currentPayload.length}文字 / ${byteLen}バイト（平文）`;
+      `データ長: ${currentPayload.length}文字 / ${byteLen}バイト（平文・改行保持）`;
     document.getElementById("raw-payload").textContent =
       (ok ? "" : "[生成失敗] ") + currentPayload;
   }
