@@ -61,7 +61,7 @@
     .history-item.stage-2 { border-left-color: #ea580c; }
     .history-item.stage-3 { border-left-color: #dc2626; }
     .history-header { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 4px; }
-    .history-meta { font-size: 0.85rem; color: #475569; word-break: break-word; }
+    .history-meta { font-size: 0.85rem; color: #475569; word-break: break-word; white-space: pre-line; }
     .btn-del { background: none; border: none; color: #94a3b8; font-size: 0.8rem; cursor: pointer; padding: 0; }
 
     #reader { width: 100%; border-radius: 12px; overflow: hidden; background: #000; margin-bottom: 12px; }
@@ -305,6 +305,16 @@
       }[c]));
     }
 
+    // 送信側 sanitizeField() の退避仕様（\\n -> 改行、\\ -> \）を1パスで復元
+    function unescapeNewlines(str) {
+      return String(str || "")
+        .replace(/\r\n|\r/g, "\n")
+        .replace(/\\(r\n|r|n|\\)/g, (match, token) => {
+          if (token === "\\") return "\\";
+          return "\n";
+        });
+    }
+
     function loadRecords() {
       try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
       catch { return []; }
@@ -330,6 +340,7 @@
       const stageText = stageLabels[r.s] || "不明";
       const nextVisit = calcNextVisitDate(r.d, r.ic);
       const nextVisitHtml = nextVisit ? `<span style="font-size: 0.9rem; color: #64748b; margin-left: 6px;">(${escapeHtml(nextVisit)}頃)</span>` : '';
+      const noteText = r.n ? unescapeNewlines(r.n) : '';
       container.innerHTML = `
         <div class="status-card stage-${escapeHtml(r.s)}">
           <div style="font-size: 0.85rem; color: #64748b;">現在の糖尿病網膜症ステージ</div>
@@ -345,7 +356,7 @@
             <div class="info-label">次回受診目安</div>
             <div class="info-value" style="margin-top: 6px;">${escapeHtml(r.i)}ごと${nextVisitHtml}</div>
           </div>
-          ${r.n ? `<div class="note-box"><strong>備考：</strong>${escapeHtml(r.n)}</div>` : `<div style="font-size:0.85rem; color:#94a3b8;">特記事項なし</div>`}
+          ${noteText ? `<div class="note-box"><strong>備考：</strong>\n${escapeHtml(noteText)}</div>` : `<div style="font-size:0.85rem; color:#94a3b8;">特記事項なし</div>`}
         </div>
       `;
     }
@@ -357,16 +368,19 @@
         container.innerHTML = '<p style="color:#64748b;">履歴はありません。</p>';
         return;
       }
-      container.innerHTML = records.map((r, idx) => `
+      container.innerHTML = records.map((r, idx) => {
+        const noteText = r.n ? unescapeNewlines(r.n) : '';
+        return `
         <div class="history-item stage-${escapeHtml(r.s)}">
           <div class="history-header">
             <span>${escapeHtml(r.d)}${r.h ? ' ｜ ' + escapeHtml(r.h) : ''}</span>
             <button class="btn-del" onclick="deleteRecord(${idx})">削除</button>
           </div>
           <div style="font-weight:bold; margin-bottom:4px;">${escapeHtml(stageLabels[r.s] || "不明")}</div>
-          <div class="history-meta">受診間隔：${escapeHtml(r.i)}${r.n ? ' ｜ 備考：' + escapeHtml(r.n) : ''}</div>
+          <div class="history-meta">受診間隔：${escapeHtml(r.i)}${noteText ? ' ｜ 備考：' + escapeHtml(noteText) : ''}</div>
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
 
     function deleteRecord(index) {
@@ -392,7 +406,8 @@
       const ic = parts[4];
       const i = INTERVAL_DECODE[ic] || ic;
       const h = (parts[5] || '').trim() || undefined;
-      const n = parts.slice(6).join('|').trim() || undefined;
+      const rawNote = parts.slice(6).join('|').trim();
+      const n = rawNote ? unescapeNewlines(rawNote) : undefined;
       return { v: 3, d, s, i, ic, ...(h ? { h } : {}), ...(n ? { n } : {}) };
     }
 
@@ -409,7 +424,8 @@
       const s = Number(parts[3]);
       const ic = parts[4];
       const i = INTERVAL_DECODE[ic] || ic;
-      const n = parts.slice(5).join('|').trim() || undefined;
+      const rawNote = parts.slice(5).join('|').trim();
+      const n = rawNote ? unescapeNewlines(rawNote) : undefined;
       return { v: 2, d, s, i, ic, ...(n ? { n } : {}) };
     }
 
@@ -422,7 +438,8 @@
       const s = Number(parts[3]);
       const ic = parts[4];
       const i = INTERVAL_DECODE[ic] || ic;
-      const n = parts.slice(5).join('|').trim() || undefined;
+      const rawNote = parts.slice(5).join('|').trim();
+      const n = rawNote ? unescapeNewlines(rawNote) : undefined;
       return { v: 1, d, s, i, ic, ...(n ? { n } : {}) };
     }
 
@@ -488,6 +505,9 @@
       if (typeof obj.d !== 'string' || typeof obj.s !== 'number') {
         alert('QRコードのデータ形式が正しくありません。');
         return;
+      }
+      if (typeof obj.n === 'string') {
+        obj.n = unescapeNewlines(obj.n);
       }
 
       const records = loadRecords();
