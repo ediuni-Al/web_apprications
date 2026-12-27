@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -342,13 +343,6 @@
       return isNaN(dt) ? null : dt;
     }
 
-    function formatISO(date) {
-      const y = date.getFullYear();
-      const m = String(date.getMonth() + 1).padStart(2, '0');
-      const d = String(date.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
-    }
-
     function calcNextVisitDateObj(dateStr, intervalCodeOrLabel) {
       const code = INTERVAL_DECODE[intervalCodeOrLabel] ? intervalCodeOrLabel : (INTERVAL_TO_CODE[intervalCodeOrLabel] || intervalCodeOrLabel);
       if (!dateStr || !code || code === 'as') return null;
@@ -371,11 +365,6 @@
       const date = calcNextVisitDateObj(dateStr, intervalCodeOrLabel);
       if (!date) return null;
       return `${date.getFullYear()}年${date.getMonth() + 1}月`;
-    }
-
-    function calcExpectedVisitISO(dateStr, intervalCodeOrLabel) {
-      const date = calcNextVisitDateObj(dateStr, intervalCodeOrLabel);
-      return date ? formatISO(date) : null;
     }
 
     function renderHome() {
@@ -425,9 +414,9 @@
       container.innerHTML = records.map((r, idx) => {
         const noteText = r.n ? unescapeNewlines(r.n) : '';
         const intervalKey = r.ic || r.i;
-        const expectedISO = calcExpectedVisitISO(r.d, intervalKey);
-        const scheduleText = expectedISO
-          ? `受診間隔：${escapeHtml(r.i)} ｜ 受診予定日：${escapeHtml(expectedISO)}`
+        const nextVisit = calcNextVisitDate(r.d, intervalKey);
+        const scheduleText = nextVisit
+          ? `受診間隔：${escapeHtml(r.i)} ｜ 受診予定日：${escapeHtml(nextVisit)}頃`
           : `受診間隔：${escapeHtml(r.i)}`;
         return `
         <div class="history-item stage-${escapeHtml(r.s)}">
