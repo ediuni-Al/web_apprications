@@ -62,6 +62,7 @@
     .history-item.stage-3 { border-left-color: #dc2626; }
     .history-header { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 4px; }
     .history-meta { font-size: 0.85rem; color: #475569; word-break: break-word; white-space: pre-line; }
+    .history-note { margin-top: 6px; padding-top: 6px; border-top: 1px dashed #e2e8f0; font-size: 0.85rem; color: #334155; white-space: pre-line; word-break: break-word; }
     .btn-del { background: none; border: none; color: #94a3b8; font-size: 0.8rem; cursor: pointer; padding: 0; }
 
     #reader { width: 100%; border-radius: 12px; overflow: hidden; background: #000; margin-bottom: 12px; }
@@ -243,11 +244,11 @@
 
         <div class="help-section">
           <h3>4. 受診歴の確認と削除（受診歴タブ）</h3>
-          <p>過去の記録が日付の新しい順に一覧表示されます。誤って読み込んだ記録などは、右上の「<strong>削除</strong>」ボタンから個別に削除できます。</p>
+          <p>過去の記録が日付の新しい順に一覧表示されます。受診間隔の横に次回受診予定日が表示されるため、指示通りの受診状況を確認できます。誤って読み込んだ記録などは、右上の「<strong>削除</strong>」ボタンから個別に削除できます。</p>
         </div>
 
         <div class="help-section">
-          <h3>5. データの保存・引き継ぎ（保存タブ）</h3>
+          <h3>5. データの保存・引き継ぎ（データ管理タブ）</h3>
           <ul>
             <li><strong>バックアップ：</strong>「履歴をファイルに保存」を押すと、記録をJSONファイルとして端末に保存できます。</li>
             <li><strong>復元：</strong>機種変更後などに「ファイルから復元」を押し、保存したJSONファイルを選ぶと履歴が復元されます。</li>
@@ -264,7 +265,7 @@
     <button id="nav-home" class="active" onclick="switchTab('home')">提示画面</button>
     <button id="nav-scan" onclick="switchTab('scan')">QR読取</button>
     <button id="nav-history" onclick="switchTab('history')">受診歴</button>
-    <button id="nav-backup" onclick="switchTab('backup')">保存</button>
+    <button id="nav-backup" onclick="switchTab('backup')">データ管理</button>
   </nav>
 
   <script>
@@ -279,6 +280,11 @@
     const INTERVAL_DECODE = {
       "2w": "2週間", "1m": "1ヶ月", "2m": "2ヶ月", "3m": "3ヶ月",
       "4m": "4ヶ月", "6m": "6ヶ月", "1y": "1年", "as": "随時",
+    };
+
+    const INTERVAL_TO_CODE = {
+      "2週間": "2w", "1ヶ月": "1m", "2ヶ月": "2m", "3ヶ月": "3m",
+      "4ヶ月": "4m", "6ヶ月": "6m", "1年": "1y", "随時": "as",
     };
 
     let html5QrCode = null;
@@ -305,7 +311,7 @@
       }[c]));
     }
 
-    // 送信側 sanitizeField() の退避仕様（\\n -> 改行、\\ -> \）を1パスで復元
+    // 送信側 sanitizeField() の退避仕様（\n -> 改行、\\ -> \）を1パスで復元
     function unescapeNewlines(str) {
       return String(str || "")
         .replace(/\r\n|\r/g, "\n")
@@ -325,6 +331,53 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
     }
 
+    function parseLocalDate(dateStr) {
+      if (!dateStr) return null;
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr.trim());
+      if (m) {
+        const dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+        return isNaN(dt) ? null : dt;
+      }
+      const dt = new Date(dateStr);
+      return isNaN(dt) ? null : dt;
+    }
+
+    function formatISO(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function calcNextVisitDateObj(dateStr, intervalCodeOrLabel) {
+      const code = INTERVAL_DECODE[intervalCodeOrLabel] ? intervalCodeOrLabel : (INTERVAL_TO_CODE[intervalCodeOrLabel] || intervalCodeOrLabel);
+      if (!dateStr || !code || code === 'as') return null;
+      const date = parseLocalDate(dateStr);
+      if (!date) return null;
+      switch (code) {
+        case '2w': date.setDate(date.getDate() + 14); break;
+        case '1m': date.setMonth(date.getMonth() + 1); break;
+        case '2m': date.setMonth(date.getMonth() + 2); break;
+        case '3m': date.setMonth(date.getMonth() + 3); break;
+        case '4m': date.setMonth(date.getMonth() + 4); break;
+        case '6m': date.setMonth(date.getMonth() + 6); break;
+        case '1y': date.setFullYear(date.getFullYear() + 1); break;
+        default: return null;
+      }
+      return date;
+    }
+
+    function calcNextVisitDate(dateStr, intervalCodeOrLabel) {
+      const date = calcNextVisitDateObj(dateStr, intervalCodeOrLabel);
+      if (!date) return null;
+      return `${date.getFullYear()}年${date.getMonth() + 1}月`;
+    }
+
+    function calcExpectedVisitISO(dateStr, intervalCodeOrLabel) {
+      const date = calcNextVisitDateObj(dateStr, intervalCodeOrLabel);
+      return date ? formatISO(date) : null;
+    }
+
     function renderHome() {
       const records = loadRecords();
       const container = document.getElementById('latestView');
@@ -338,7 +391,8 @@
       const r = records[0];
       const hasHospital = r.h && r.h.trim();
       const stageText = stageLabels[r.s] || "不明";
-      const nextVisit = calcNextVisitDate(r.d, r.ic);
+      const intervalKey = r.ic || r.i;
+      const nextVisit = calcNextVisitDate(r.d, intervalKey);
       const nextVisitHtml = nextVisit ? `<span style="font-size: 0.9rem; color: #64748b; margin-left: 6px;">(${escapeHtml(nextVisit)}頃)</span>` : '';
       const noteText = r.n ? unescapeNewlines(r.n) : '';
       container.innerHTML = `
@@ -370,6 +424,11 @@
       }
       container.innerHTML = records.map((r, idx) => {
         const noteText = r.n ? unescapeNewlines(r.n) : '';
+        const intervalKey = r.ic || r.i;
+        const expectedISO = calcExpectedVisitISO(r.d, intervalKey);
+        const scheduleText = expectedISO
+          ? `受診間隔：${escapeHtml(r.i)} ｜ 受診予定日：${escapeHtml(expectedISO)}`
+          : `受診間隔：${escapeHtml(r.i)}`;
         return `
         <div class="history-item stage-${escapeHtml(r.s)}">
           <div class="history-header">
@@ -377,7 +436,8 @@
             <button class="btn-del" onclick="deleteRecord(${idx})">削除</button>
           </div>
           <div style="font-weight:bold; margin-bottom:4px;">${escapeHtml(stageLabels[r.s] || "不明")}</div>
-          <div class="history-meta">受診間隔：${escapeHtml(r.i)}${noteText ? ' ｜ 備考：' + escapeHtml(noteText) : ''}</div>
+          <div class="history-meta">${scheduleText}</div>
+          ${noteText ? `<div class="history-note"><strong>備考：</strong>\n${escapeHtml(noteText)}</div>` : ''}
         </div>
       `;
       }).join('');
@@ -441,23 +501,6 @@
       const rawNote = parts.slice(5).join('|').trim();
       const n = rawNote ? unescapeNewlines(rawNote) : undefined;
       return { v: 1, d, s, i, ic, ...(n ? { n } : {}) };
-    }
-
-    function calcNextVisitDate(dateStr, intervalCode) {
-      if (!dateStr || !intervalCode || intervalCode === 'as') return null;
-      const date = new Date(dateStr);
-      if (isNaN(date)) return null;
-      switch(intervalCode) {
-        case '2w': date.setDate(date.getDate() + 14); break;
-        case '1m': date.setMonth(date.getMonth() + 1); break;
-        case '2m': date.setMonth(date.getMonth() + 2); break;
-        case '3m': date.setMonth(date.getMonth() + 3); break;
-        case '4m': date.setMonth(date.getMonth() + 4); break;
-        case '6m': date.setMonth(date.getMonth() + 6); break;
-        case '1y': date.setFullYear(date.getFullYear() + 1); break;
-        default: return null;
-      }
-      return `${date.getFullYear()}年${date.getMonth() + 1}月`;
     }
 
     function parseJsonFormat(text) {
