@@ -323,13 +323,12 @@
       return `${p.y}年${p.m}月${p.d}日`;
     }
 
-    function addMonthsClampedDate(base, months) {
-      const monthIdx = (base.m - 1) + months;
-      const targetYear = base.y + Math.floor(monthIdx / 12);
-      const targetMonthIdx = ((monthIdx % 12) + 12) % 12;
-      const lastDay = new Date(targetYear, targetMonthIdx + 1, 0).getDate();
-      const clampedDay = Math.min(base.d, lastDay);
-      return { y: targetYear, m: targetMonthIdx + 1, d: clampedDay };
+    function addMonthsYearMonth(base, months) {
+      const totalMonths = base.y * 12 + (base.m - 1) + months;
+      return {
+        y: Math.floor(totalMonths / 12),
+        m: (totalMonths % 12) + 1
+      };
     }
 
     function parseIntervalMonths(nd) {
@@ -348,21 +347,21 @@
       // 1. 「1m」「1ヶ月後」などの相対指定
       const months = parseIntervalMonths(raw);
       if (months != null && base) {
-        const target = addMonthsClampedDate(base, months);
-        return `${target.y}年${target.m}月${target.d}日\n(${months}ヶ月後)`;
+        const target = addMonthsYearMonth(base, months);
+        return `${target.y}年${target.m}月頃\n(${months}ヶ月後)`;
       }
 
       // 2. 「270628」「2027-06-28」などの日付指定
       const target = parseDateParts(raw);
       if (target) {
-        const dateLabel = `${target.y}年${target.m}月${target.d}日`;
+        const ymLabel = `${target.y}年${target.m}月頃`;
         if (base) {
           const diffMonths = (target.y * 12 + (target.m - 1)) - (base.y * 12 + (base.m - 1));
           if (diffMonths > 0) {
-            return `${dateLabel}\n(${diffMonths}ヶ月後)`;
+            return `${ymLabel}\n(${diffMonths}ヶ月後)`;
           }
         }
-        return dateLabel;
+        return ymLabel;
       }
 
       return INTERVAL_DECODE[raw] || raw;
