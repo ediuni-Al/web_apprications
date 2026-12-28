@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>弱視手帳(電子版)</title>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    :root {
+      --primary: #0f766e;
+      --right-color: #2563eb;
+      --left-color: #ea580c;
+      --bg: #f8fafc;
+    }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: #1e293b; margin: 0; padding: 0 0 80px 0; }
+    header {
+      position: relative;
+      background: var(--primary);
+      color: white;
+      padding: 14px 76px 14px 16px;
+      text-align: center;
+      font-weight: bold;
+      font-size: 1.05rem;
+    }
+    .help-btn {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: rgba(255, 255, 255, 0.2);
+      color: white;
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 0.78rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .help-btn:active { background: rgba(255, 255, 255, 0.35); }
+
+    .container { max-width: 520px; margin: 0 auto; padding: 16px; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    .status-card {
+      background: white;
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+      border-top: 8px solid var(--primary);
+      margin-bottom: 16px;
+    }
+    .card-subtitle { font-size: 0.82rem; color: #64748b; text-align: center; margin-bottom: 12px; }
+    .va-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    .va-box {
+      border-radius: 12px;
+      padding: 14px 10px;
+      text-align: center;
+    }
+    .va-box.right { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
+    .va-box.left { background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; }
+    .va-label { font-size: 0.8rem; font-weight: bold; margin-bottom: 4px; }
+    .va-value { font-size: 2rem; font-weight: 800; line-height: 1.1; }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      background: #f1f5f9;
+      padding: 12px;
+      border-radius: 10px;
+    }
+    .info-label { font-size: 0.72rem; color: #64748b; }
+    .info-value { font-size: 0.98rem; font-weight: bold; color: #1e293b; margin-top: 2px; }
+
+    /* グラフカード */
+    .chart-card {
+      background: white;
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      margin-bottom: 14px;
+    }
+    .chart-title {
+      font-size: 0.95rem;
+      font-weight: bold;
+      margin: 0 0 10px 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .dot-right { width: 10px; height: 10px; border-radius: 999px; background: var(--right-color); display: inline-block; }
+    .dot-left { width: 10px; height: 10px; border-radius: 999px; background: var(--left-color); display: inline-block; }
+    .chart-svg-wrap { width: 100%; overflow-x: auto; }
+    .chart-empty { font-size: 0.85rem; color: #94a3b8; text-align: center; padding: 20px 0; }
+
+    .history-item {
+      background: white;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 10px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+      border-left: 6px solid var(--primary);
+    }
+    .history-header { display: flex; justify-content: space-between; align-items: center; font-weight: bold; margin-bottom: 8px; font-size: 0.92rem; }
+    .history-va-row { display: flex; gap: 16px; font-size: 0.95rem; font-weight: bold; }
+    .history-va-r { color: #1d4ed8; }
+    .history-va-l { color: #c2410c; }
+    .btn-del { background: none; border: none; color: #94a3b8; font-size: 0.8rem; cursor: pointer; padding: 0; }
+
+    #reader { width: 100%; border-radius: 12px; overflow: hidden; background: #000; margin-bottom: 12px; }
+    .btn { width: 100%; padding: 14px; border: none; border-radius: 10px; font-size: 1rem; font-weight: bold; cursor: pointer; margin-bottom: 10px; }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-secondary { background: #e2e8f0; color: #1e293b; }
+    .btn-file {
+      display: block; width: 100%; padding: 14px; border: 2px dashed #cbd5e1; border-radius: 10px;
+      font-size: 1rem; font-weight: bold; cursor: pointer; margin-bottom: 10px;
+      background: #f8fafc; color: #475569; text-align: center; box-sizing: border-box;
+    }
+    .btn-file:hover { border-color: var(--primary); color: var(--primary); }
+
+    nav { position: fixed; bottom: 0; left: 0; right: 0; background: white; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-around; padding: 10px 0; }
+    nav button { background: none; border: none; font-size: 0.85rem; font-weight: bold; color: #64748b; padding: 6px 12px; cursor: pointer; }
+    nav button.active { color: var(--primary); }
+
+    .scan-hint { font-size: 0.8rem; color: #64748b; margin-bottom: 10px; text-align: center; }
+    .debug-box { font-size: 0.75rem; color: #94a3b8; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px; margin-top: 8px; word-break: break-all; }
+    .camera-error { font-size: 0.85rem; color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 10px; margin-bottom: 12px; display: none; }
+    .success-toast {
+      position: fixed; top: 60px; left: 50%; transform: translateX(-50%);
+      background: #166534; color: white; padding: 12px 24px; border-radius: 8px;
+      font-weight: bold; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 1000; display: none;
+      white-space: nowrap;
+    }
+
+    /* HELPモーダル */
+    .help-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 2000;
+      padding: 16px;
+      box-sizing: border-box;
+      overflow-y: auto;
+    }
+    .help-overlay.active { display: flex; align-items: flex-start; justify-content: center; }
+    .help-modal {
+      background: white;
+      width: 100%;
+      max-width: 500px;
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+      overflow: hidden;
+      margin: 12px 0 32px 0;
+    }
+    .help-modal-header {
+      background: var(--primary);
+      color: white;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: bold;
+      font-size: 1.05rem;
+    }
+    .help-close-x { background: none; border: none; color: white; font-size: 1.4rem; line-height: 1; cursor: pointer; padding: 0 4px; }
+    .help-modal-body { padding: 16px; font-size: 0.92rem; line-height: 1.6; color: #334155; }
+    .help-section { margin-bottom: 16px; }
+    .help-section h3 { margin: 0 0 6px 0; font-size: 0.96rem; color: var(--primary); border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; }
+    .help-section ol, .help-section ul { margin: 4px 0 0 0; padding-left: 20px; }
+    .help-note { background: #f1f5f9; border-radius: 8px; padding: 10px 12px; font-size: 0.85rem; color: #475569; }
+  </style>
+</head>
+<body>
+  <div id="success-toast" class="success-toast"></div>
+  <header>
+    弱視手帳(電子版)
+    <button type="button" class="help-btn" onclick="openHelp()" aria-label="操作方法を開く">HELP</button>
+  </header>
+
+  <div class="container">
+    <!-- ホーム（最新記録＋グラフ） -->
+    <div id="tab-home" class="tab-content active">
+      <div id="latestView"></div>
+      <div class="chart-card">
+        <div class="chart-title"><span class="dot-right"></span>右眼 矯正視力の変化</div>
+        <div id="chart-right" class="chart-svg-wrap"></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title"><span class="dot-left"></span>左眼 矯正視力の変化</div>
+        <div id="chart-left" class="chart-svg-wrap"></div>
+      </div>
+      <button class="btn btn-primary" onclick="switchTab('scan')">＋ 新しいQRコードを読み取る</button>
+    </div>
+
+    <!-- QR読取 -->
+    <div id="tab-scan" class="tab-content">
+      <div style="text-align: center; margin-bottom: 10px; font-weight: bold;">眼科で提示されたQRコードを写してください</div>
+      <div class="scan-hint">読み取りやすいよう、QRコードを明るい場所で写してください</div>
+      <div id="camera-error" class="camera-error"></div>
+      <div id="reader"></div>
+
+      <label class="btn-file">
+        写真からQRコードを読み取る
+        <input type="file" accept="image/*" style="display: none;" onchange="scanFromFile(event)">
+      </label>
+
+      <button class="btn btn-secondary" onclick="stopScanner(); switchTab('home');">キャンセル</button>
+      <hr style="margin: 20px 0; border: none; border-top: 1px solid #cbd5e1;">
+      <div style="font-size: 0.85rem; color: #64748b; margin-bottom: 6px;">【テスト・手動用】QRの文字列を直接貼り付け：</div>
+      <input type="text" id="manualInput" placeholder="AMBLY|1|261228|0.8|0.4|山田眼科" style="width:100%; padding:10px; box-sizing:border-box; margin-bottom:8px; border-radius:8px; border:1px solid #cbd5e1;">
+      <button class="btn btn-secondary" onclick="handleDecodedText(document.getElementById('manualInput').value)">手動で取り込む</button>
+      <div id="debug-output" class="debug-box" style="display:none;"></div>
+    </div>
+
+    <!-- 受診歴 -->
+    <div id="tab-history" class="tab-content">
+      <h2 style="font-size: 1.1rem; margin-top: 0;">過去の受診記録</h2>
+      <div id="historyList"></div>
+    </div>
+
+    <!-- データ管理 -->
+    <div id="tab-backup" class="tab-content">
+      <h2 style="font-size: 1.1rem; margin-top: 0;">データ保存・引き継ぎ</h2>
+      <p style="font-size: 0.9rem; color: #475569;">記録はこのスマートフォン内にのみ保存されています。機種変更時などはファイルに保存して引き継げます。</p>
+      <button class="btn btn-primary" onclick="exportData()">履歴をファイルに保存（バックアップ）</button>
+      <label class="btn btn-secondary" style="display: block; text-align: center; box-sizing: border-box;">
+        ファイルから復元
+        <input type="file" accept=".json" style="display: none;" onchange="importData(event)">
+      </label>
+    </div>
+  </div>
+
+  <!-- HELPモーダル -->
+  <div id="help-overlay" class="help-overlay" onclick="if(event.target===event.currentTarget) closeHelp()">
+    <div class="help-modal" role="dialog" aria-modal="true" aria-labelledby="help-title">
+      <div class="help-modal-header">
+        <span id="help-title">操作方法ガイド</span>
+        <button type="button" class="help-close-x" onclick="closeHelp()" aria-label="閉じる">&times;</button>
+      </div>
+      <div class="help-modal-body">
+        <div class="help-section">
+          <h3>1. この手帳について</h3>
+          <p>眼科で提示されたQRコードを読み取ることで、受診日・右眼矯正視力・左眼矯正視力・受診病院をスマートフォンに記録し、変化をグラフで確認できる電子版弱視手帳です。</p>
+          <div class="help-note">記録データはお使いの端末内にのみ保存され、外部サーバーへ送信されることはありません。</div>
+        </div>
+        <div class="help-section">
+          <h3>2. QRコードの読み取り方</h3>
+          <ol>
+            <li>「QR読取」タブまたは「＋ 新しいQRコードを読み取る」を押します。</li>
+            <li>眼科で提示されたQRコードを枠内に収めると自動で保存されます。</li>
+            <li>カメラが使えない場合は「写真からQRコードを読み取る」も使えます。</li>
+          </ol>
+        </div>
+        <div class="help-section">
+          <h3>3. グラフの見方</h3>
+          <p>右眼（青）・左眼（橙）の矯正視力が、受診日の古い順から新しい順へ折れ線グラフで表示されます。点の上の数値が矯正視力です。</p>
+        </div>
+        <div class="help-section">
+          <h3>4. データの保存・復元</h3>
+          <p>「データ管理」タブからJSON形式でバックアップ保存・復元ができます。</p>
+        </div>
+        <button type="button" class="btn btn-primary" style="margin-bottom:0;" onclick="closeHelp()">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <nav>
+    <button id="nav-home" class="active" onclick="switchTab('home')">記録・グラフ</button>
+    <button id="nav-scan" onclick="switchTab('scan')">QR読取</button>
+    <button id="nav-history" onclick="switchTab('history')">受診歴</button>
+    <button id="nav-backup" onclick="switchTab('backup')">データ管理</button>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = 'amblyopia_records_v1';
+    let html5QrCode = null;
+
+    function openHelp() { document.getElementById('help-overlay').classList.add('active'); }
+    function closeHelp() { document.getElementById('help-overlay').classList.remove('active'); }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    function loadRecords() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
+      catch { return []; }
+    }
+
+    function saveRecords(records) {
+      records.sort((a, b) => b.d.localeCompare(a.d));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    }
+
+    function formatShortDate(dateStr) {
+      if (!dateStr) return '';
+      const parts = dateStr.split('-');
+      if (parts.length === 3) return `${Number(parts[1])}/${Number(parts[2])}`;
+      return dateStr;
+    }
+
+    function drawLineChart(containerId, records, key, strokeColor, fillColor) {
+      const container = document.getElementById(containerId);
+      // 古い順に並べ替え、数値として描画できるものだけ抽出
+      const points = [...records]
+        .sort((a, b) => a.d.localeCompare(b.d))
+        .map(r => ({ d: r.d, v: parseFloat(r[key]) }))
+        .filter(p => !isNaN(p.v));
+
+      if (points.length === 0) {
+        container.innerHTML = '<div class="chart-empty">まだ記録がありません</div>';
+        return;
+      }
+
+      const width = 460;
+      const height = 210;
+      const padL = 42, padR = 24, padT = 26, padB = 34;
+      const plotW = width - padL - padR;
+      const plotH = height - padT - padB;
+
+      const maxVal = Math.max(1.2, ...points.map(p => p.v));
+      const yMax = Math.ceil(maxVal * 5) / 5; // 0.2刻みで切り上げ
+      const yMin = 0;
+
+      const xStep = points.length > 1 ? plotW / (points.length - 1) : 0;
+      const getX = (i) => points.length === 1 ? padL + plotW / 2 : padL + i * xStep;
+      const getY = (v) => padT + plotH - ((v - yMin) / (yMax - yMin)) * plotH;
+
+      // Y軸グリッド
+      const yTicks = [];
+      for (let v = 0; v <= yMax + 0.001; v += 0.2) {
+        yTicks.push(Number(v.toFixed(1)));
+      }
+      const gridSvg = yTicks.map(v => {
+        const y = getY(v);
+        return `
+          <line x1="${padL}" y1="${y}" x2="${width - padR}" y2="${y}" stroke="#e2e8f0" stroke-width="1" />
+          <text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#64748b">${v.toFixed(1)}</text>
+        `;
+      }).join('');
+
+      // 折れ線パス
+      const pathD = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${getX(i).toFixed(1)} ${getY(p.v).toFixed(1)}`).join(' ');
+
+      // 点・ラベル・X軸日付
+      const labelInterval = points.length > 7 ? Math.ceil(points.length / 6) : 1;
+      const dotsSvg = points.map((p, i) => {
+        const x = getX(i);
+        const y = getY(p.v);
+        const showDate = (i % labelInterval === 0) || (i === points.length - 1);
+        return `
+          <circle cx="${x}" cy="${y}" r="5" fill="${fillColor}" stroke="#fff" stroke-width="2" />
+          <text x="${x}" y="${y - 10}" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e293b">${p.v}</text>
+          ${showDate ? `<text x="${x}" y="${height - 10}" text-anchor="middle" font-size="10" fill="#64748b">${escapeHtml(formatShortDate(p.d))}</text>` : ''}
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <svg viewBox="0 0 ${width} ${height}" style="width:100%; height:auto; display:block;">
+          ${gridSvg}
+          ${points.length > 1 ? `<path d="${pathD}" fill="none" stroke="${strokeColor}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />` : ''}
+          ${dotsSvg}
+        </svg>
+      `;
+    }
+
+    function renderHome() {
+      const records = loadRecords();
+      const container = document.getElementById('latestView');
+
+      if (records.length === 0) {
+        container.innerHTML = `
+          <div class="status-card" style="text-align:center;">
+            <p style="color:#64748b; margin: 8px 0;">まだ受診記録がありません。<br>下のボタンからQRコードを読み取ってください。</p>
+          </div>`;
+      } else {
+        const r = records[0];
+        container.innerHTML = `
+          <div class="status-card">
+            <div class="card-subtitle">最新の矯正視力記録</div>
+            <div class="va-grid">
+              <div class="va-box right">
+                <div class="va-label">右眼 矯正視力</div>
+                <div class="va-value">${escapeHtml(r.r)}</div>
+              </div>
+              <div class="va-box left">
+                <div class="va-label">左眼 矯正視力</div>
+                <div class="va-value">${escapeHtml(r.l)}</div>
+              </div>
+            </div>
+            <div class="info-grid">
+              <div>
+                <div class="info-label">受診日</div>
+                <div class="info-value">${escapeHtml(r.d)}</div>
+              </div>
+              <div>
+                <div class="info-label">受診病院</div>
+                <div class="info-value">${r.h ? escapeHtml(r.h) : '未設定'}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      drawLineChart('chart-right', records, 'r', '#2563eb', '#2563eb');
+      drawLineChart('chart-left', records, 'l', '#ea580c', '#ea580c');
+    }
+
+    function renderHistory() {
+      const records = loadRecords();
+      const container = document.getElementById('historyList');
+      if (records.length === 0) {
+        container.innerHTML = '<p style="color:#64748b;">履歴はありません。</p>';
+        return;
+      }
+      container.innerHTML = records.map((r, idx) => `
+        <div class="history-item">
+          <div class="history-header">
+            <span>${escapeHtml(r.d)}${r.h ? ' ｜ ' + escapeHtml(r.h) : ''}</span>
+            <button class="btn-del" onclick="deleteRecord(${idx})">削除</button>
+          </div>
+          <div class="history-va-row">
+            <span class="history-va-r">右眼: ${escapeHtml(r.r)}</span>
+            <span class="history-va-l">左眼: ${escapeHtml(r.l)}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function deleteRecord(index) {
+      if (!confirm('この記録を削除しますか？')) return;
+      const records = loadRecords();
+      records.splice(index, 1);
+      saveRecords(records);
+      renderHome();
+      renderHistory();
+    }
+
+    // 形式：AMBLY|1|YYMMDD|右眼矯正視力|左眼矯正視力|病院名
+    function parseAmblyopiaV1(text) {
+      if (!text.startsWith('AMBLY|1|')) return null;
+      const parts = text.split('|');
+      if (parts.length < 5) return null;
+      const sd = parts[2];
+      const year = sd.length === 6 ? '20' + sd.slice(0, 2) : sd.slice(0, 4);
+      const month = sd.length === 6 ? sd.slice(2, 4) : sd.slice(4, 6);
+      const day = sd.length === 6 ? sd.slice(4, 6) : sd.slice(6, 8);
+      const d = `${year}-${month}-${day}`;
+      const r = (parts[3] || '').trim();
+      const l = (parts[4] || '').trim();
+      const h = (parts.slice(5).join('|') || '').trim();
+      if (!d || !r || !l) return null;
+      return { v: 1, d, r, l, ...(h ? { h } : {}) };
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('success-toast');
+      toast.textContent = message;
+      toast.style.display = 'block';
+      setTimeout(() => { toast.style.display = 'none'; }, 2500);
+    }
+
+    async function handleDecodedText(text) {
+      text = text.trim();
+      const debugEl = document.getElementById('debug-output');
+      debugEl.style.display = 'block';
+      debugEl.textContent = '読み取り内容: ' + text;
+      if (!text) return;
+
+      const obj = parseAmblyopiaV1(text);
+      if (!obj) {
+        alert('弱視手帳用のQRコードではありません。\n読み取り内容: ' + text.substring(0, 60));
+        return;
+      }
+
+      const records = loadRecords();
+      const existingIdx = records.findIndex(item => item.d === obj.d && (item.h || '') === (obj.h || ''));
+      if (existingIdx >= 0) records[existingIdx] = obj;
+      else records.push(obj);
+      saveRecords(records);
+
+      await stopScannerAsync();
+      renderHome();
+      switchTab('home');
+      showToast(`${obj.d} の記録を保存しました`);
+    }
+
+    async function stopScannerAsync() {
+      if (html5QrCode && html5QrCode.isScanning) {
+        try { await html5QrCode.stop(); } catch (e) {}
+      }
+    }
+    function stopScanner() { stopScannerAsync().catch(() => {}); }
+
+    async function scanFromFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        if (typeof Html5Qrcode === 'undefined') {
+          alert('QR読み取りライブラリが読み込まれていません。ネット接続を確認してください。');
+          return;
+        }
+        if (!html5QrCode) html5QrCode = new Html5Qrcode("reader");
+        const decodedText = await html5QrCode.scanFile(file, true);
+        handleDecodedText(decodedText);
+      } catch (e) {
+        alert('写真からQRコードを読み取れませんでした。\n明るく、QRコード全体が写っている写真を選んでください。');
+      }
+      event.target.value = '';
+    }
+
+    function startScanner() {
+      const errBox = document.getElementById('camera-error');
+      errBox.style.display = 'none';
+      if (typeof Html5Qrcode === 'undefined') {
+        errBox.textContent = 'QR読み取りライブラリが読み込まれていません。ネット接続を確認してください。';
+        errBox.style.display = 'block';
+        return;
+      }
+      if (!html5QrCode) html5QrCode = new Html5Qrcode("reader");
+      html5QrCode.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: { width: 250, height: 250 } },
+        (decodedText) => handleDecodedText(decodedText),
+        () => {}
+      ).catch(() => {
+        errBox.textContent = 'カメラを起動できませんでした。HTTPS環境・カメラ権限を確認するか、「写真からQRコードを読み取る」を使用してください。';
+        errBox.style.display = 'block';
+      });
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('nav button').forEach(el => el.classList.remove('active'));
+      document.getElementById('tab-' + tabName).classList.add('active');
+      document.getElementById('nav-' + tabName).classList.add('active');
+      if (tabName === 'scan') startScanner();
+      else stopScanner();
+      if (tabName === 'home') renderHome();
+      if (tabName === 'history') renderHistory();
+    }
+
+    function exportData() {
+      const records = loadRecords();
+      const blob = new Blob([JSON.stringify(records, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `amblyopia_backup_${new Date().toISOString().split('T')[0]}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (Array.isArray(data)) {
+            saveRecords(data);
+            alert('データを復元しました。');
+            switchTab('home');
+          }
+        } catch {
+          alert('ファイルの読み込みに失敗しました。');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    renderHome();
+  </script>
+</body>
+</html>
