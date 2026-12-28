@@ -211,7 +211,7 @@
     <!-- データ管理 -->
     <div id="tab-backup" class="tab-content">
       <h2 style="font-size: 1.1rem; margin-top: 0;">データ保存・引き継ぎ</h2>
-      <p style="font-size: 0.9rem; color: #475569;">記録はこのスマートフォン内にのみ保存されています。機種変更時などは「弱視手帳.json-日付」形式で保存して引き継げます。</p>
+      <p style="font-size: 0.9rem; color: #475569;">記録はこのスマートフォン内にのみ保存されています。機種変更時などは「弱視手帳-日付.json」形式で保存して引き継げます。</p>
       <button class="btn btn-primary" onclick="exportData()">履歴をファイルに保存（バックアップ）</button>
       <label class="btn btn-secondary" style="display: block; text-align: center; box-sizing: border-box;">
         ファイルから復元
@@ -302,6 +302,21 @@
       return dateStr;
     }
 
+    function parseDateParts(val) {
+      if (!val) return null;
+      const s = String(val).trim();
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+      if (m) return { y: Number(m[1]), m: Number(m[2]), d: Number(m[3]) };
+      const digits = s.replace(/[^0-9]/g, '');
+      if (digits.length === 6) {
+        return { y: 2000 + Number(digits.slice(0, 2)), m: Number(digits.slice(2, 4)), d: Number(digits.slice(4, 6)) };
+      }
+      if (digits.length === 8) {
+        return { y: Number(digits.slice(0, 4)), m: Number(digits.slice(4, 6)), d: Number(digits.slice(6, 8)) };
+      }
+      return null;
+    }
+
     function parseIntervalMonths(nd) {
       if (!nd) return null;
       const key = String(nd).trim();
@@ -312,17 +327,31 @@
 
     function formatNextVisitDisplay(dateStr, nd) {
       if (!nd) return '未設定';
-      const months = parseIntervalMonths(nd);
-      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || '').trim());
-      if (months == null || !match) {
-        return INTERVAL_DECODE[nd] || nd;
+      const raw = String(nd).trim();
+      const base = parseDateParts(dateStr);
+
+      // 1. 「1m」「1ヶ月後」などの相対指定
+      const months = parseIntervalMonths(raw);
+      if (months != null && base) {
+        const totalMonths = base.y * 12 + (base.m - 1) + months;
+        const targetYear = Math.floor(totalMonths / 12);
+        const targetMonth = (totalMonths % 12) + 1;
+        return `${targetYear}年${targetMonth}月頃(${months}ヶ月後)`;
       }
-      const baseYear = Number(match[1]);
-      const baseMonthIdx = Number(match[2]) - 1;
-      const totalMonths = baseYear * 12 + baseMonthIdx + months;
-      const targetYear = Math.floor(totalMonths / 12);
-      const targetMonth = (totalMonths % 12) + 1;
-      return `${targetYear}年${targetMonth}月頃(${months}ヶ月後)`;
+
+      // 2. 「270628」「2027-06-28」などの日付指定
+      const target = parseDateParts(raw);
+      if (target) {
+        if (base) {
+          const diffMonths = (target.y * 12 + (target.m - 1)) - (base.y * 12 + (base.m - 1));
+          if (diffMonths > 0) {
+            return `${target.y}年${target.m}月頃(${diffMonths}ヶ月後)`;
+          }
+        }
+        return `${target.y}年${target.m}月頃`;
+      }
+
+      return INTERVAL_DECODE[raw] || raw;
     }
 
     function drawCombinedChart(containerId, records) {
