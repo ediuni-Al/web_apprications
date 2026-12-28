@@ -88,6 +88,36 @@
     }
     .hospital-badge.empty { color: #94a3b8; background: #f1f5f9; font-weight: normal; }
 
+    .interval-preset-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    @media (max-width: 520px) { .interval-preset-grid { grid-template-columns: repeat(3, 1fr); } }
+
+    .interval-chip {
+      padding: 9px 6px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #334155;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .interval-chip:hover { background: #e2e8f0; }
+    .interval-chip.active {
+      background: #ccfbf1;
+      border-color: var(--accent-color);
+      color: #0f766e;
+    }
+    .interval-preview {
+      margin-top: 6px;
+      font-size: 0.82rem;
+      color: #475569;
+    }
+
     .va-preset-grid {
       display: grid;
       grid-template-columns: repeat(6, 1fr);
@@ -221,8 +251,9 @@
       </div>
 
       <div class="input-group">
-        <label class="section-label" for="next-visit-date">次回受診日</label>
-        <input type="date" id="next-visit-date">
+        <label class="section-label">次回受診日</label>
+        <div class="interval-preset-grid" id="interval-presets"></div>
+        <div class="interval-preview" id="next-visit-preview">予定日：未選択</div>
       </div>
 
       <div class="input-group">
@@ -237,6 +268,15 @@
         <div class="va-preset-grid" id="presets-left"></div>
       </div>
 
+      <div class="input-group">
+        <label class="section-label" for="note">備考</label>
+        <textarea id="note" rows="3" placeholder="アイパッチの指示や注意点などを入力"></textarea>
+        <div class="note-presets">
+          <button type="button" class="note-chip" onclick="insertNotePreset('右眼)アイパッチ開始。')">右眼)アイパッチ開始。</button>
+          <button type="button" class="note-chip" onclick="insertNotePreset('左眼)アイパッチ開始。')">左眼)アイパッチ開始。</button>
+        </div>
+      </div>
+
       <div class="io-section no-print">
         <h3>病院名の設定（自動付与）</h3>
         <div class="setting-row">
@@ -246,15 +286,6 @@
         <p style="font-size:0.78rem; color:#64748b; margin:6px 0 0 0;">
           一度保存するとこの端末に記憶され、生成するQRコードに自動で病院名が含まれます。
         </p>
-      </div>
-
-      <div class="input-group" style="margin-top: 18px; margin-bottom: 0;">
-        <label class="section-label" for="note">備考</label>
-        <textarea id="note" rows="3" placeholder="アイパッチの指示や注意点などを入力"></textarea>
-        <div class="note-presets">
-          <button type="button" class="note-chip" onclick="insertNotePreset('右眼)アイパッチ開始。')">右眼)アイパッチ開始。</button>
-          <button type="button" class="note-chip" onclick="insertNotePreset('左眼)アイパッチ開始。')">左眼)アイパッチ開始。</button>
-        </div>
       </div>
     </div>
 
@@ -288,9 +319,9 @@
       <button type="button" class="help-close-btn" onclick="closeHelpModal()">&times;</button>
     </div>
     <div class="help-modal-body">
-      <p style="margin-top:0;"><strong>1. 病院名の設定：</strong>病院名を入力して「保存」を押すと、QRコードに自動で病院名が入ります。</p>
-      <p><strong>2. 受診日・次回受診日・視力：</strong>プリセットボタンをタップするか、直接入力すると右側のQRコードが即座に更新されます。</p>
-      <p style="margin-bottom:0;"><strong>3. 備考：</strong>最下部の備考欄とアイパッチプリセットボタンで追記できます。</p>
+      <p style="margin-top:0;"><strong>1. 次回受診日：</strong>「1ヶ月後」〜「6ヶ月後」「1年後」のボタンから選択すると、受診日を基準に自動計算されます。</p>
+      <p><strong>2. 視力・備考：</strong>プリセットボタンまたは直接入力で即座にQRコードへ反映されます。</p>
+      <p style="margin-bottom:0;"><strong>3. 病院名の設定：</strong>最下部の欄から保存すると、QRコードに自動で病院名が含まれます。</p>
     </div>
     <div class="help-modal-footer">
       <button type="button" class="btn btn-primary" style="width:auto;margin:0;padding:8px 20px;" onclick="closeHelpModal()">閉じる</button>
@@ -505,11 +536,36 @@ var qrcode = function() {
   const PREFIX = "AMBLY";
   const HOSPITAL_STORAGE_KEY = "amblyopia_hospital_name";
   const VA_PRESETS = ["0.05", "0.1", "0.15", "0.2", "0.3", "0.4", "0.5", "0.6", "0.7", "0.8", "0.9", "1.0", "1.2", "1.5"];
+  const INTERVAL_PRESETS = [
+    { label: "1ヶ月後", months: 1 },
+    { label: "2ヶ月後", months: 2 },
+    { label: "3ヶ月後", months: 3 },
+    { label: "4ヶ月後", months: 4 },
+    { label: "5ヶ月後", months: 5 },
+    { label: "6ヶ月後", months: 6 },
+    { label: "1年後", months: 12 },
+  ];
+
   let currentPayload = "";
+  let selectedMonths = 1;
 
   function getTodayISO() {
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  }
+
+  function addMonthsISO(baseIso, months) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(baseIso);
+    if (!m) return "";
+    const year = Number(m[1]);
+    const monthIndex = Number(m[2]) - 1;
+    const day = Number(m[3]);
+    const targetMonthIndex = monthIndex + months;
+    const targetYear = year + Math.floor(targetMonthIndex / 12);
+    const normalizedMonth = ((targetMonthIndex % 12) + 12) % 12;
+    const lastDay = new Date(targetYear, normalizedMonth + 1, 0).getDate();
+    const clampedDay = Math.min(day, lastDay);
+    return `${targetYear}-${String(normalizedMonth + 1).padStart(2, "0")}-${String(clampedDay).padStart(2, "0")}`;
   }
 
   function escapeHtml(str) {
@@ -556,6 +612,19 @@ var qrcode = function() {
       display.textContent = "病院未設定";
       display.classList.add("empty");
     }
+  }
+
+  function renderIntervalPresets() {
+    const wrap = document.getElementById("interval-presets");
+    wrap.innerHTML = INTERVAL_PRESETS.map(item =>
+      `<button type="button" class="interval-chip ${selectedMonths === item.months ? 'active' : ''}" onclick="setIntervalMonths(${item.months})">${item.label}</button>`
+    ).join("");
+  }
+
+  function setIntervalMonths(months) {
+    selectedMonths = months;
+    renderIntervalPresets();
+    updateQRCode();
   }
 
   function renderPresets() {
@@ -616,7 +685,8 @@ var qrcode = function() {
 
   function updateQRCode() {
     const d = document.getElementById("visit-date").value || getTodayISO();
-    const nextDate = document.getElementById("next-visit-date").value || "";
+    const nextDate = selectedMonths ? addMonthsISO(d, selectedMonths) : "";
+    const intervalObj = INTERVAL_PRESETS.find(item => item.months === selectedMonths);
     const r = document.getElementById("va-right").value.trim().replace(/\|/g, "");
     const l = document.getElementById("va-left").value.trim().replace(/\|/g, "");
     const h = loadHospital().replace(/\|/g, "｜");
@@ -631,11 +701,15 @@ var qrcode = function() {
     if (noteEscaped) parts.push(noteEscaped);
     currentPayload = parts.join("|");
 
+    document.getElementById("next-visit-preview").textContent = nextDate
+      ? `予定日：${nextDate}（${intervalObj ? intervalObj.label : ""}）`
+      : "予定日：未選択";
+
     renderQR(document.getElementById("qr-output"), currentPayload, 260);
 
     document.getElementById("summary-box").innerHTML =
       `<strong>受診日：</strong>${escapeHtml(d)}\n` +
-      `<strong>次回受診日：</strong>${escapeHtml(nextDate || "（未設定）")}\n` +
+      `<strong>次回受診日：</strong>${escapeHtml(nextDate ? `${nextDate} (${intervalObj ? intervalObj.label : ""})` : "（未設定）")}\n` +
       `<strong>右眼矯正視力：</strong>${escapeHtml(r || "（未入力）")}\n` +
       `<strong>左眼矯正視力：</strong>${escapeHtml(l || "（未入力）")}\n` +
       `<strong>受診病院：</strong>${h ? escapeHtml(h) : "（未設定）"}\n` +
@@ -658,17 +732,18 @@ var qrcode = function() {
 
   function resetForm() {
     document.getElementById("visit-date").value = getTodayISO();
-    document.getElementById("next-visit-date").value = "";
+    selectedMonths = 1;
     document.getElementById("va-right").value = "1.0";
     document.getElementById("va-left").value = "1.0";
     document.getElementById("note").value = "";
+    renderIntervalPresets();
     updateQRCode();
     setStatus("リセットしました");
   }
 
   document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("visit-date").value = getTodayISO();
-    ["visit-date", "next-visit-date", "va-right", "va-left", "note"].forEach(id => {
+    ["visit-date", "va-right", "va-left", "note"].forEach(id => {
       document.getElementById(id).addEventListener("input", updateQRCode);
       document.getElementById(id).addEventListener("change", updateQRCode);
     });
@@ -679,6 +754,7 @@ var qrcode = function() {
       if (e.key === "Escape") { closeQrModal(); closeHelpModal(); }
     });
     updateHospitalDisplay();
+    renderIntervalPresets();
     updateQRCode();
   });
 </script>
