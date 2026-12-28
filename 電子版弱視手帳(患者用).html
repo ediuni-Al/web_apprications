@@ -67,7 +67,7 @@
       border-radius: 10px;
     }
     .info-label { font-size: 0.72rem; color: #64748b; }
-    .info-value { font-size: 0.96rem; font-weight: bold; color: #1e293b; margin-top: 2px; }
+    .info-value { font-size: 0.96rem; font-weight: bold; color: #1e293b; margin-top: 2px; line-height: 1.35; white-space: pre-line; }
 
     .note-box {
       margin-top: 12px;
@@ -117,7 +117,7 @@
     .history-va-row { display: flex; gap: 16px; font-size: 0.95rem; font-weight: bold; }
     .history-va-r { color: #1d4ed8; }
     .history-va-l { color: #c2410c; }
-    .history-sub { font-size: 0.82rem; color: #64748b; margin-top: 4px; }
+    .history-sub { font-size: 0.82rem; color: #64748b; margin-top: 4px; line-height: 1.35; white-space: pre-line; }
     .history-note { margin-top: 6px; padding-top: 6px; border-top: 1px dashed #e2e8f0; font-size: 0.85rem; color: #334155; white-space: pre-line; }
     .btn-del { background: none; border: none; color: #94a3b8; font-size: 0.8rem; cursor: pointer; padding: 0; }
 
@@ -317,6 +317,21 @@
       return null;
     }
 
+    function formatDateJP(val) {
+      const p = parseDateParts(val);
+      if (!p) return String(val || '');
+      return `${p.y}年${p.m}月${p.d}日`;
+    }
+
+    function addMonthsClampedDate(base, months) {
+      const monthIdx = (base.m - 1) + months;
+      const targetYear = base.y + Math.floor(monthIdx / 12);
+      const targetMonthIdx = ((monthIdx % 12) + 12) % 12;
+      const lastDay = new Date(targetYear, targetMonthIdx + 1, 0).getDate();
+      const clampedDay = Math.min(base.d, lastDay);
+      return { y: targetYear, m: targetMonthIdx + 1, d: clampedDay };
+    }
+
     function parseIntervalMonths(nd) {
       if (!nd) return null;
       const key = String(nd).trim();
@@ -333,22 +348,21 @@
       // 1. 「1m」「1ヶ月後」などの相対指定
       const months = parseIntervalMonths(raw);
       if (months != null && base) {
-        const totalMonths = base.y * 12 + (base.m - 1) + months;
-        const targetYear = Math.floor(totalMonths / 12);
-        const targetMonth = (totalMonths % 12) + 1;
-        return `${targetYear}年${targetMonth}月頃(${months}ヶ月後)`;
+        const target = addMonthsClampedDate(base, months);
+        return `${target.y}年${target.m}月${target.d}日\n(${months}ヶ月後)`;
       }
 
       // 2. 「270628」「2027-06-28」などの日付指定
       const target = parseDateParts(raw);
       if (target) {
+        const dateLabel = `${target.y}年${target.m}月${target.d}日`;
         if (base) {
           const diffMonths = (target.y * 12 + (target.m - 1)) - (base.y * 12 + (base.m - 1));
           if (diffMonths > 0) {
-            return `${target.y}年${target.m}月頃(${diffMonths}ヶ月後)`;
+            return `${dateLabel}\n(${diffMonths}ヶ月後)`;
           }
         }
-        return `${target.y}年${target.m}月頃`;
+        return dateLabel;
       }
 
       return INTERVAL_DECODE[raw] || raw;
@@ -435,6 +449,7 @@
       } else {
         const r = records[0];
         const noteText = r.n ? unescapeNote(r.n) : '';
+        const visitDateLabel = formatDateJP(r.d);
         const nextLabel = formatNextVisitDisplay(r.d, r.nd);
         container.innerHTML = `
           <div class="status-card">
@@ -452,7 +467,7 @@
             <div class="info-grid">
               <div>
                 <div class="info-label">受診日</div>
-                <div class="info-value">${escapeHtml(r.d)}</div>
+                <div class="info-value">${escapeHtml(visitDateLabel)}</div>
               </div>
               <div>
                 <div class="info-label">次回受診</div>
@@ -480,18 +495,19 @@
       }
       container.innerHTML = records.map((r, idx) => {
         const noteText = r.n ? unescapeNote(r.n) : '';
+        const visitDateLabel = formatDateJP(r.d);
         const nextLabel = r.nd ? formatNextVisitDisplay(r.d, r.nd) : '';
         return `
           <div class="history-item">
             <div class="history-header">
-              <span>${escapeHtml(r.d)}${r.h ? ' ｜ ' + escapeHtml(r.h) : ''}</span>
+              <span>${escapeHtml(visitDateLabel)}${r.h ? ' ｜ ' + escapeHtml(r.h) : ''}</span>
               <button class="btn-del" onclick="deleteRecord(${idx})">削除</button>
             </div>
             <div class="history-va-row">
               <span class="history-va-r">右眼: ${escapeHtml(r.r)}</span>
               <span class="history-va-l">左眼: ${escapeHtml(r.l)}</span>
             </div>
-            ${nextLabel ? `<div class="history-sub">次回受診: ${escapeHtml(nextLabel)}</div>` : ''}
+            ${nextLabel ? `<div class="history-sub">次回受診:\n${escapeHtml(nextLabel)}</div>` : ''}
             ${noteText ? `<div class="history-note">${escapeHtml(noteText)}</div>` : ''}
           </div>
         `;
@@ -565,7 +581,7 @@
       await stopScannerAsync();
       renderHome();
       switchTab('home');
-      showToast(`${obj.d} の記録を保存しました`);
+      showToast(`${formatDateJP(obj.d)} の記録を保存しました`);
     }
 
     async function stopScannerAsync() {
