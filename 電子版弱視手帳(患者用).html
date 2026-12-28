@@ -38,7 +38,7 @@
     }
     .help-btn:active { background: rgba(255, 255, 255, 0.35); }
 
-    .container { max-width: 520px; margin: 0 auto; padding: 16px; }
+    .container { max-width: 540px; margin: 0 auto; padding: 16px; }
     .tab-content { display: none; }
     .tab-content.active { display: block; }
 
@@ -52,11 +52,7 @@
     }
     .card-subtitle { font-size: 0.82rem; color: #64748b; text-align: center; margin-bottom: 12px; }
     .va-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
-    .va-box {
-      border-radius: 12px;
-      padding: 14px 10px;
-      text-align: center;
-    }
+    .va-box { border-radius: 12px; padding: 14px 10px; text-align: center; }
     .va-box.right { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
     .va-box.left { background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; }
     .va-label { font-size: 0.8rem; font-weight: bold; margin-bottom: 4px; }
@@ -71,28 +67,43 @@
       border-radius: 10px;
     }
     .info-label { font-size: 0.72rem; color: #64748b; }
-    .info-value { font-size: 0.98rem; font-weight: bold; color: #1e293b; margin-top: 2px; }
+    .info-value { font-size: 0.96rem; font-weight: bold; color: #1e293b; margin-top: 2px; }
 
-    /* グラフカード */
+    .note-box {
+      margin-top: 12px;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.9rem;
+      color: #334155;
+      white-space: pre-line;
+      word-break: break-word;
+    }
+
+    /* 統合グラフカード */
     .chart-card {
       background: white;
       border-radius: 14px;
       padding: 16px;
       box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-      margin-bottom: 14px;
+      margin-bottom: 16px;
     }
-    .chart-title {
-      font-size: 0.95rem;
-      font-weight: bold;
-      margin: 0 0 10px 0;
+    .chart-header {
       display: flex;
+      justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
       gap: 8px;
+      margin-bottom: 10px;
     }
+    .chart-title { font-size: 0.98rem; font-weight: bold; margin: 0; }
+    .legend { display: flex; gap: 14px; font-size: 0.82rem; font-weight: 600; color: #334155; }
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; }
     .dot-right { width: 10px; height: 10px; border-radius: 999px; background: var(--right-color); display: inline-block; }
     .dot-left { width: 10px; height: 10px; border-radius: 999px; background: var(--left-color); display: inline-block; }
     .chart-svg-wrap { width: 100%; overflow-x: auto; }
-    .chart-empty { font-size: 0.85rem; color: #94a3b8; text-align: center; padding: 20px 0; }
+    .chart-empty { font-size: 0.85rem; color: #94a3b8; text-align: center; padding: 24px 0; }
 
     .history-item {
       background: white;
@@ -102,10 +113,12 @@
       box-shadow: 0 1px 4px rgba(0,0,0,0.06);
       border-left: 6px solid var(--primary);
     }
-    .history-header { display: flex; justify-content: space-between; align-items: center; font-weight: bold; margin-bottom: 8px; font-size: 0.92rem; }
+    .history-header { display: flex; justify-content: space-between; align-items: center; font-weight: bold; margin-bottom: 6px; font-size: 0.92rem; }
     .history-va-row { display: flex; gap: 16px; font-size: 0.95rem; font-weight: bold; }
     .history-va-r { color: #1d4ed8; }
     .history-va-l { color: #c2410c; }
+    .history-sub { font-size: 0.82rem; color: #64748b; margin-top: 4px; }
+    .history-note { margin-top: 6px; padding-top: 6px; border-top: 1px dashed #e2e8f0; font-size: 0.85rem; color: #334155; white-space: pre-line; }
     .btn-del { background: none; border: none; color: #94a3b8; font-size: 0.8rem; cursor: pointer; padding: 0; }
 
     #reader { width: 100%; border-radius: 12px; overflow: hidden; background: #000; margin-bottom: 12px; }
@@ -135,41 +148,14 @@
 
     /* HELPモーダル */
     .help-overlay {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.55);
-      z-index: 2000;
-      padding: 16px;
-      box-sizing: border-box;
-      overflow-y: auto;
+      display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      z-index: 2000; padding: 16px; box-sizing: border-box; overflow-y: auto;
     }
     .help-overlay.active { display: flex; align-items: flex-start; justify-content: center; }
-    .help-modal {
-      background: white;
-      width: 100%;
-      max-width: 500px;
-      border-radius: 16px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
-      overflow: hidden;
-      margin: 12px 0 32px 0;
-    }
-    .help-modal-header {
-      background: var(--primary);
-      color: white;
-      padding: 14px 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-weight: bold;
-      font-size: 1.05rem;
-    }
-    .help-close-x { background: none; border: none; color: white; font-size: 1.4rem; line-height: 1; cursor: pointer; padding: 0 4px; }
+    .help-modal { background: white; width: 100%; max-width: 500px; border-radius: 16px; overflow: hidden; margin: 12px 0 32px 0; }
+    .help-modal-header { background: var(--primary); color: white; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; font-weight: bold; }
+    .help-close-x { background: none; border: none; color: white; font-size: 1.4rem; cursor: pointer; }
     .help-modal-body { padding: 16px; font-size: 0.92rem; line-height: 1.6; color: #334155; }
-    .help-section { margin-bottom: 16px; }
-    .help-section h3 { margin: 0 0 6px 0; font-size: 0.96rem; color: var(--primary); border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; }
-    .help-section ol, .help-section ul { margin: 4px 0 0 0; padding-left: 20px; }
-    .help-note { background: #f1f5f9; border-radius: 8px; padding: 10px 12px; font-size: 0.85rem; color: #475569; }
   </style>
 </head>
 <body>
@@ -180,16 +166,18 @@
   </header>
 
   <div class="container">
-    <!-- ホーム（最新記録＋グラフ） -->
+    <!-- ホーム（最新記録＋統合グラフ） -->
     <div id="tab-home" class="tab-content active">
       <div id="latestView"></div>
       <div class="chart-card">
-        <div class="chart-title"><span class="dot-right"></span>右眼 矯正視力の変化</div>
-        <div id="chart-right" class="chart-svg-wrap"></div>
-      </div>
-      <div class="chart-card">
-        <div class="chart-title"><span class="dot-left"></span>左眼 矯正視力の変化</div>
-        <div id="chart-left" class="chart-svg-wrap"></div>
+        <div class="chart-header">
+          <h2 class="chart-title">矯正視力の経過グラフ</h2>
+          <div class="legend">
+            <span class="legend-item"><span class="dot-right"></span>右眼</span>
+            <span class="legend-item"><span class="dot-left"></span>左眼</span>
+          </div>
+        </div>
+        <div id="chart-combined" class="chart-svg-wrap"></div>
       </div>
       <button class="btn btn-primary" onclick="switchTab('scan')">＋ 新しいQRコードを読み取る</button>
     </div>
@@ -209,7 +197,7 @@
       <button class="btn btn-secondary" onclick="stopScanner(); switchTab('home');">キャンセル</button>
       <hr style="margin: 20px 0; border: none; border-top: 1px solid #cbd5e1;">
       <div style="font-size: 0.85rem; color: #64748b; margin-bottom: 6px;">【テスト・手動用】QRの文字列を直接貼り付け：</div>
-      <input type="text" id="manualInput" placeholder="AMBLY|1|261228|0.8|0.4|山田眼科" style="width:100%; padding:10px; box-sizing:border-box; margin-bottom:8px; border-radius:8px; border:1px solid #cbd5e1;">
+      <input type="text" id="manualInput" placeholder="AMBLY|1|261228|0.8|0.4|さくら眼科|270128|右眼)アイパッチ開始。" style="width:100%; padding:10px; box-sizing:border-box; margin-bottom:8px; border-radius:8px; border:1px solid #cbd5e1;">
       <button class="btn btn-secondary" onclick="handleDecodedText(document.getElementById('manualInput').value)">手動で取り込む</button>
       <div id="debug-output" class="debug-box" style="display:none;"></div>
     </div>
@@ -234,34 +222,14 @@
 
   <!-- HELPモーダル -->
   <div id="help-overlay" class="help-overlay" onclick="if(event.target===event.currentTarget) closeHelp()">
-    <div class="help-modal" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <div class="help-modal">
       <div class="help-modal-header">
-        <span id="help-title">操作方法ガイド</span>
-        <button type="button" class="help-close-x" onclick="closeHelp()" aria-label="閉じる">&times;</button>
+        <span>操作方法ガイド</span>
+        <button type="button" class="help-close-x" onclick="closeHelp()">&times;</button>
       </div>
       <div class="help-modal-body">
-        <div class="help-section">
-          <h3>1. この手帳について</h3>
-          <p>眼科で提示されたQRコードを読み取ることで、受診日・右眼矯正視力・左眼矯正視力・受診病院をスマートフォンに記録し、変化をグラフで確認できる電子版弱視手帳です。</p>
-          <div class="help-note">記録データはお使いの端末内にのみ保存され、外部サーバーへ送信されることはありません。</div>
-        </div>
-        <div class="help-section">
-          <h3>2. QRコードの読み取り方</h3>
-          <ol>
-            <li>「QR読取」タブまたは「＋ 新しいQRコードを読み取る」を押します。</li>
-            <li>眼科で提示されたQRコードを枠内に収めると自動で保存されます。</li>
-            <li>カメラが使えない場合は「写真からQRコードを読み取る」も使えます。</li>
-          </ol>
-        </div>
-        <div class="help-section">
-          <h3>3. グラフの見方</h3>
-          <p>右眼（青）・左眼（橙）の矯正視力が、受診日の古い順から新しい順へ折れ線グラフで表示されます。点の上の数値が矯正視力です。</p>
-        </div>
-        <div class="help-section">
-          <h3>4. データの保存・復元</h3>
-          <p>「データ管理」タブからJSON形式でバックアップ保存・復元ができます。</p>
-        </div>
-        <button type="button" class="btn btn-primary" style="margin-bottom:0;" onclick="closeHelp()">閉じる</button>
+        <p style="margin-top:0;">眼科で提示されたQRコードを読み取ると、受診日・次回受診日・左右の矯正視力・病院名・備考が保存されます。</p>
+        <p style="margin-bottom:0;">グラフは右眼（青）・左眼（橙）を1つの折れ線で表示します。</p>
       </div>
     </div>
   </div>
@@ -281,9 +249,13 @@
     function closeHelp() { document.getElementById('help-overlay').classList.remove('active'); }
 
     function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, (c) => ({
+      return String(str).replace(/[&<>"']/g, c => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
       }[c]));
+    }
+
+    function unescapeNote(str) {
+      return String(str || "").replace(/\\n/g, "\n");
     }
 
     function loadRecords() {
@@ -303,38 +275,31 @@
       return dateStr;
     }
 
-    function drawLineChart(containerId, records, key, strokeColor, fillColor) {
+    function drawCombinedChart(containerId, records) {
       const container = document.getElementById(containerId);
-      // 古い順に並べ替え、数値として描画できるものだけ抽出
-      const points = [...records]
-        .sort((a, b) => a.d.localeCompare(b.d))
-        .map(r => ({ d: r.d, v: parseFloat(r[key]) }))
-        .filter(p => !isNaN(p.v));
-
-      if (points.length === 0) {
+      const sorted = [...records].sort((a, b) => a.d.localeCompare(b.d));
+      if (sorted.length === 0) {
         container.innerHTML = '<div class="chart-empty">まだ記録がありません</div>';
         return;
       }
 
-      const width = 460;
-      const height = 210;
-      const padL = 42, padR = 24, padT = 26, padB = 34;
+      const width = 500;
+      const height = 240;
+      const padL = 42, padR = 24, padT = 28, padB = 36;
       const plotW = width - padL - padR;
       const plotH = height - padT - padB;
 
-      const maxVal = Math.max(1.2, ...points.map(p => p.v));
-      const yMax = Math.ceil(maxVal * 5) / 5; // 0.2刻みで切り上げ
+      const values = sorted.flatMap(r => [parseFloat(r.r), parseFloat(r.l)]).filter(v => !isNaN(v));
+      const maxVal = Math.max(1.2, ...(values.length ? values : [1.0]));
+      const yMax = Math.ceil(maxVal * 5) / 5;
       const yMin = 0;
 
-      const xStep = points.length > 1 ? plotW / (points.length - 1) : 0;
-      const getX = (i) => points.length === 1 ? padL + plotW / 2 : padL + i * xStep;
+      const xStep = sorted.length > 1 ? plotW / (sorted.length - 1) : 0;
+      const getX = (i) => sorted.length === 1 ? padL + plotW / 2 : padL + i * xStep;
       const getY = (v) => padT + plotH - ((v - yMin) / (yMax - yMin)) * plotH;
 
-      // Y軸グリッド
       const yTicks = [];
-      for (let v = 0; v <= yMax + 0.001; v += 0.2) {
-        yTicks.push(Number(v.toFixed(1)));
-      }
+      for (let v = 0; v <= yMax + 0.001; v += 0.2) yTicks.push(Number(v.toFixed(1)));
       const gridSvg = yTicks.map(v => {
         const y = getY(v);
         return `
@@ -343,27 +308,38 @@
         `;
       }).join('');
 
-      // 折れ線パス
-      const pathD = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${getX(i).toFixed(1)} ${getY(p.v).toFixed(1)}`).join(' ');
-
-      // 点・ラベル・X軸日付
-      const labelInterval = points.length > 7 ? Math.ceil(points.length / 6) : 1;
-      const dotsSvg = points.map((p, i) => {
-        const x = getX(i);
-        const y = getY(p.v);
-        const showDate = (i % labelInterval === 0) || (i === points.length - 1);
+      function buildSeries(key, color, labelOffsetY) {
+        const pts = sorted
+          .map((r, i) => ({ i, d: r.d, v: parseFloat(r[key]) }))
+          .filter(p => !isNaN(p.v));
+        if (pts.length === 0) return '';
+        const pathD = pts.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${getX(p.i).toFixed(1)} ${getY(p.v).toFixed(1)}`).join(' ');
+        const nodes = pts.map(p => {
+          const x = getX(p.i);
+          const y = getY(p.v);
+          return `
+            <circle cx="${x}" cy="${y}" r="4.5" fill="${color}" stroke="#fff" stroke-width="1.8" />
+            <text x="${x}" y="${y + labelOffsetY}" text-anchor="middle" font-size="10" font-weight="bold" fill="${color}">${p.v}</text>
+          `;
+        }).join('');
         return `
-          <circle cx="${x}" cy="${y}" r="5" fill="${fillColor}" stroke="#fff" stroke-width="2" />
-          <text x="${x}" y="${y - 10}" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e293b">${p.v}</text>
-          ${showDate ? `<text x="${x}" y="${height - 10}" text-anchor="middle" font-size="10" fill="#64748b">${escapeHtml(formatShortDate(p.d))}</text>` : ''}
+          ${pts.length > 1 ? `<path d="${pathD}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />` : ''}
+          ${nodes}
         `;
+      }
+
+      const labelInterval = sorted.length > 7 ? Math.ceil(sorted.length / 6) : 1;
+      const xLabelsSvg = sorted.map((r, i) => {
+        if ((i % labelInterval !== 0) && (i !== sorted.length - 1)) return '';
+        return `<text x="${getX(i)}" y="${height - 10}" text-anchor="middle" font-size="10" fill="#64748b">${escapeHtml(formatShortDate(r.d))}</text>`;
       }).join('');
 
       container.innerHTML = `
         <svg viewBox="0 0 ${width} ${height}" style="width:100%; height:auto; display:block;">
           ${gridSvg}
-          ${points.length > 1 ? `<path d="${pathD}" fill="none" stroke="${strokeColor}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />` : ''}
-          ${dotsSvg}
+          ${buildSeries('r', '#2563eb', -10)}
+          ${buildSeries('l', '#ea580c', 16)}
+          ${xLabelsSvg}
         </svg>
       `;
     }
@@ -379,6 +355,7 @@
           </div>`;
       } else {
         const r = records[0];
+        const noteText = r.n ? unescapeNote(r.n) : '';
         container.innerHTML = `
           <div class="status-card">
             <div class="card-subtitle">最新の矯正視力記録</div>
@@ -398,16 +375,20 @@
                 <div class="info-value">${escapeHtml(r.d)}</div>
               </div>
               <div>
+                <div class="info-label">次回受診日</div>
+                <div class="info-value">${r.nd ? escapeHtml(r.nd) : '未設定'}</div>
+              </div>
+              <div style="grid-column: 1 / -1;">
                 <div class="info-label">受診病院</div>
                 <div class="info-value">${r.h ? escapeHtml(r.h) : '未設定'}</div>
               </div>
             </div>
+            ${noteText ? `<div class="note-box"><strong>備考：</strong>\n${escapeHtml(noteText)}</div>` : ''}
           </div>
         `;
       }
 
-      drawLineChart('chart-right', records, 'r', '#2563eb', '#2563eb');
-      drawLineChart('chart-left', records, 'l', '#ea580c', '#ea580c');
+      drawCombinedChart('chart-combined', records);
     }
 
     function renderHistory() {
@@ -417,18 +398,23 @@
         container.innerHTML = '<p style="color:#64748b;">履歴はありません。</p>';
         return;
       }
-      container.innerHTML = records.map((r, idx) => `
-        <div class="history-item">
-          <div class="history-header">
-            <span>${escapeHtml(r.d)}${r.h ? ' ｜ ' + escapeHtml(r.h) : ''}</span>
-            <button class="btn-del" onclick="deleteRecord(${idx})">削除</button>
+      container.innerHTML = records.map((r, idx) => {
+        const noteText = r.n ? unescapeNote(r.n) : '';
+        return `
+          <div class="history-item">
+            <div class="history-header">
+              <span>${escapeHtml(r.d)}${r.h ? ' ｜ ' + escapeHtml(r.h) : ''}</span>
+              <button class="btn-del" onclick="deleteRecord(${idx})">削除</button>
+            </div>
+            <div class="history-va-row">
+              <span class="history-va-r">右眼: ${escapeHtml(r.r)}</span>
+              <span class="history-va-l">左眼: ${escapeHtml(r.l)}</span>
+            </div>
+            ${r.nd ? `<div class="history-sub">次回受診日: ${escapeHtml(r.nd)}</div>` : ''}
+            ${noteText ? `<div class="history-note">${escapeHtml(noteText)}</div>` : ''}
           </div>
-          <div class="history-va-row">
-            <span class="history-va-r">右眼: ${escapeHtml(r.r)}</span>
-            <span class="history-va-l">左眼: ${escapeHtml(r.l)}</span>
-          </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
     function deleteRecord(index) {
@@ -440,21 +426,32 @@
       renderHistory();
     }
 
-    // 形式：AMBLY|1|YYMMDD|右眼矯正視力|左眼矯正視力|病院名
+    function toIsoDate(sd) {
+      if (!sd) return '';
+      const clean = sd.replace(/[^0-9]/g, '');
+      if (clean.length === 6) return `20${clean.slice(0, 2)}-${clean.slice(2, 4)}-${clean.slice(4, 6)}`;
+      if (clean.length === 8) return `${clean.slice(0, 4)}-${clean.slice(4, 6)}-${clean.slice(6, 8)}`;
+      return sd;
+    }
+
+    // AMBLY|1|YYMMDD|右眼|左眼|病院名|次回受診日|備考
     function parseAmblyopiaV1(text) {
       if (!text.startsWith('AMBLY|1|')) return null;
       const parts = text.split('|');
       if (parts.length < 5) return null;
-      const sd = parts[2];
-      const year = sd.length === 6 ? '20' + sd.slice(0, 2) : sd.slice(0, 4);
-      const month = sd.length === 6 ? sd.slice(2, 4) : sd.slice(4, 6);
-      const day = sd.length === 6 ? sd.slice(4, 6) : sd.slice(6, 8);
-      const d = `${year}-${month}-${day}`;
+      const d = toIsoDate(parts[2]);
       const r = (parts[3] || '').trim();
       const l = (parts[4] || '').trim();
-      const h = (parts.slice(5).join('|') || '').trim();
+      const h = (parts[5] || '').trim();
+      const nd = parts[6] ? toIsoDate(parts[6].trim()) : '';
+      const n = parts.length > 7 ? parts.slice(7).join('|').trim() : '';
       if (!d || !r || !l) return null;
-      return { v: 1, d, r, l, ...(h ? { h } : {}) };
+      return {
+        v: 1, d, r, l,
+        ...(h ? { h } : {}),
+        ...(nd ? { nd } : {}),
+        ...(n ? { n } : {})
+      };
     }
 
     function showToast(message) {
