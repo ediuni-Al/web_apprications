@@ -67,16 +67,17 @@
     }
     @media (max-width: 768px) { .main-grid { grid-template-columns: 1fr; } }
 
-    .input-group { display: flex; flex-direction: column; margin-bottom: 20px; }
+    .input-group { display: flex; flex-direction: column; margin-bottom: 18px; }
     label.section-label { font-size: 0.95rem; font-weight: 700; margin-bottom: 8px; color: #334155; display: flex; align-items: center; gap: 8px; }
     .dot-r { width: 10px; height: 10px; border-radius: 999px; background: var(--right-color); display: inline-block; }
     .dot-l { width: 10px; height: 10px; border-radius: 999px; background: var(--left-color); display: inline-block; }
 
-    input[type="date"], input[type="text"] {
+    input[type="date"], input[type="text"], textarea {
       padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 6px;
-      font-size: 1.05rem; font-family: inherit; outline: none; box-sizing: border-box; width: 100%;
+      font-size: 1rem; font-family: inherit; outline: none; box-sizing: border-box; width: 100%;
     }
-    input[type="date"]:focus, input[type="text"]:focus { border-color: var(--accent-color); }
+    input[type="date"]:focus, input[type="text"]:focus, textarea:focus { border-color: var(--accent-color); }
+    textarea { resize: vertical; }
 
     .date-row { display: flex; align-items: center; gap: 10px; }
     .date-row input[type="date"] { flex: 1; }
@@ -110,8 +111,21 @@
     .va-chip.active-r { background: #dbeafe; border-color: var(--right-color); color: #1e40af; }
     .va-chip.active-l { background: #ffedd5; border-color: var(--left-color); color: #9a3412; }
 
+    .note-presets { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .note-chip {
+      padding: 7px 14px;
+      background: #f0fdfa;
+      border: 1px solid #99f6e4;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #0f766e;
+      cursor: pointer;
+    }
+    .note-chip:hover { background: #ccfbf1; }
+
     .io-section {
-      margin-top: 20px; padding: 14px; background: #f8fafc;
+      margin-top: 18px; padding: 14px; background: #f8fafc;
       border: 1px solid #e2e8f0; border-radius: 8px;
     }
     .io-section h3 { font-size: 0.95rem; margin: 0 0 8px 0; color: #334155; }
@@ -135,6 +149,7 @@
     .summary-box {
       width: 100%; background: #ffffff; border: 1px solid var(--border-color); border-radius: 8px;
       padding: 12px; margin-top: 14px; font-size: 0.92rem; line-height: 1.7; box-sizing: border-box;
+      white-space: pre-line; word-break: break-word;
     }
 
     .btn {
@@ -206,6 +221,11 @@
       </div>
 
       <div class="input-group">
+        <label class="section-label" for="next-visit-date">次回受診日</label>
+        <input type="date" id="next-visit-date">
+      </div>
+
+      <div class="input-group">
         <label class="section-label" for="va-right"><span class="dot-r"></span>右眼矯正視力</label>
         <input type="text" id="va-right" placeholder="例: 0.8" inputmode="decimal" value="1.0">
         <div class="va-preset-grid" id="presets-right"></div>
@@ -226,6 +246,15 @@
         <p style="font-size:0.78rem; color:#64748b; margin:6px 0 0 0;">
           一度保存するとこの端末に記憶され、生成するQRコードに自動で病院名が含まれます。
         </p>
+      </div>
+
+      <div class="input-group" style="margin-top: 18px; margin-bottom: 0;">
+        <label class="section-label" for="note">備考</label>
+        <textarea id="note" rows="3" placeholder="アイパッチの指示や注意点などを入力"></textarea>
+        <div class="note-presets">
+          <button type="button" class="note-chip" onclick="insertNotePreset('右眼)アイパッチ開始。')">右眼)アイパッチ開始。</button>
+          <button type="button" class="note-chip" onclick="insertNotePreset('左眼)アイパッチ開始。')">左眼)アイパッチ開始。</button>
+        </div>
       </div>
     </div>
 
@@ -259,9 +288,9 @@
       <button type="button" class="help-close-btn" onclick="closeHelpModal()">&times;</button>
     </div>
     <div class="help-modal-body">
-      <p style="margin-top:0;"><strong>1. 病院名の設定：</strong>左下の欄に病院名を入力して「保存」を押すと、QRコードに自動で病院名が入ります。</p>
-      <p><strong>2. 視力入力：</strong>プリセットボタンをタップするか、直接数値を入力すると右側のQRコードが即座に更新されます。</p>
-      <p style="margin-bottom:0;"><strong>3. 拡大・印刷：</strong>QRコードをクリックすると大きく拡大表示できます。印刷して患者さんへ渡すことも可能です。</p>
+      <p style="margin-top:0;"><strong>1. 病院名の設定：</strong>病院名を入力して「保存」を押すと、QRコードに自動で病院名が入ります。</p>
+      <p><strong>2. 受診日・次回受診日・視力：</strong>プリセットボタンをタップするか、直接入力すると右側のQRコードが即座に更新されます。</p>
+      <p style="margin-bottom:0;"><strong>3. 備考：</strong>最下部の備考欄とアイパッチプリセットボタンで追記できます。</p>
     </div>
     <div class="help-modal-footer">
       <button type="button" class="btn btn-primary" style="width:auto;margin:0;padding:8px 20px;" onclick="closeHelpModal()">閉じる</button>
@@ -327,10 +356,12 @@ var qrcode = function() {
 
   var RS_BLOCKS_L = {
     1:[[1,26,19]], 2:[[1,44,34]], 3:[[1,70,55]], 4:[[1,100,80]], 5:[[1,134,108]],
-    6:[[2,86,68]], 7:[[2,98,78]], 8:[[2,121,97]], 9:[[2,146,116]], 10:[[2,86,68],[2,87,69]]
+    6:[[2,86,68]], 7:[[2,98,78]], 8:[[2,121,97]], 9:[[2,146,116]], 10:[[2,86,68],[2,87,69]],
+    11:[[4,101,81]], 12:[[2,116,92],[2,117,93]], 13:[[4,133,107]], 14:[[3,145,115],[1,146,116]]
   };
   var PATTERN_POSITION_TABLE = [
-    [], [6,18], [6,22], [6,26], [6,30], [6,34], [6,22,38], [6,24,42], [6,26,46], [6,28,50]
+    [], [6,18], [6,22], [6,26], [6,30], [6,34], [6,22,38], [6,24,42], [6,26,46], [6,28,50],
+    [6,30,54], [6,32,58], [6,34,62], [6,26,46,66]
   ];
 
   function getRSBlocks(typeNumber) {
@@ -356,8 +387,8 @@ var qrcode = function() {
     for (var i = 0; i < s.length; i++) {
       var code = s.charCodeAt(i);
       if (code < 0x80) bytes.push(code);
-      else if (code < 0x800) bytes.push(0xc0 | (code >> 6), 0x80 | (code & 0x3f));
-      else if (code < 0xd800 || code >= 0xe000) bytes.push(0xe0 | (code >> 12), 0x80 | ((code >> 6) & 0x3f), 0x80 | (code & 0x3f));
+      else if (code < 0x800) { bytes.push(0xc0 | (code >> 6), 0x80 | (code & 0x3f)); }
+      else if (code < 0xd800 || code >= 0xe000) { bytes.push(0xe0 | (code >> 12), 0x80 | ((code >> 6) & 0x3f), 0x80 | (code & 0x3f)); }
       else {
         i++;
         code = 0x10000 + (((code & 0x3ff) << 10) | (s.charCodeAt(i) & 0x3ff));
@@ -459,7 +490,7 @@ var qrcode = function() {
       addData: function(text) { _bytes = stringToUtf8Bytes(text); },
       make: function() {
         var data = null;
-        for (var t = 1; t <= 10; t++) { data = createData(t, _bytes); if (data) { _type = t; break; } }
+        for (var t = 1; t <= 14; t++) { data = createData(t, _bytes); if (data) { _type = t; break; } }
         if (!data) throw new Error("データ量が大きすぎます");
         makeImpl(data);
       },
@@ -483,6 +514,13 @@ var qrcode = function() {
 
   function escapeHtml(str) {
     return String(str).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  function sanitizeNote(str) {
+    return String(str || "")
+      .replace(/\|/g, "｜")
+      .replace(/\r\n|\r|\n/g, "\\n")
+      .trim();
   }
 
   function setStatus(msg) {
@@ -540,6 +578,12 @@ var qrcode = function() {
     updateQRCode();
   }
 
+  function insertNotePreset(text) {
+    const el = document.getElementById("note");
+    el.value = el.value ? (el.value.endsWith("\n") ? el.value + text : el.value + "\n" + text) : text;
+    updateQRCode();
+  }
+
   function renderQR(container, text, size) {
     container.innerHTML = "";
     try {
@@ -565,29 +609,37 @@ var qrcode = function() {
       container.appendChild(canvas);
       return true;
     } catch {
-      container.innerHTML = '<div style="color:#dc2626;font-size:0.85rem;">QR生成エラー</div>';
+      container.innerHTML = '<div style="color:#dc2626;font-size:0.85rem;">QR生成エラー（備考を短くしてください）</div>';
       return false;
     }
   }
 
   function updateQRCode() {
     const d = document.getElementById("visit-date").value || getTodayISO();
+    const nextDate = document.getElementById("next-visit-date").value || "";
     const r = document.getElementById("va-right").value.trim().replace(/\|/g, "");
     const l = document.getElementById("va-left").value.trim().replace(/\|/g, "");
     const h = loadHospital().replace(/\|/g, "｜");
-    const shortDate = d.replace(/-/g, "").slice(2);
+    const noteRaw = document.getElementById("note").value.trim();
+    const noteEscaped = sanitizeNote(noteRaw);
 
-    const parts = [PREFIX, "1", shortDate, r, l];
-    if (h) parts.push(h);
+    const shortDate = d.replace(/-/g, "").slice(2);
+    const shortNextDate = nextDate ? nextDate.replace(/-/g, "").slice(2) : "";
+
+    // AMBLY|1|YYMMDD|右眼|左眼|病院名|次回受診日|備考
+    const parts = [PREFIX, "1", shortDate, r, l, h, shortNextDate];
+    if (noteEscaped) parts.push(noteEscaped);
     currentPayload = parts.join("|");
 
     renderQR(document.getElementById("qr-output"), currentPayload, 260);
 
     document.getElementById("summary-box").innerHTML =
-      `<strong>受診日：</strong>${escapeHtml(d)}<br>` +
-      `<strong>右眼矯正視力：</strong>${escapeHtml(r || "（未入力）")}<br>` +
-      `<strong>左眼矯正視力：</strong>${escapeHtml(l || "（未入力）")}<br>` +
-      `<strong>受診病院：</strong>${h ? escapeHtml(h) : "（未設定）"}`;
+      `<strong>受診日：</strong>${escapeHtml(d)}\n` +
+      `<strong>次回受診日：</strong>${escapeHtml(nextDate || "（未設定）")}\n` +
+      `<strong>右眼矯正視力：</strong>${escapeHtml(r || "（未入力）")}\n` +
+      `<strong>左眼矯正視力：</strong>${escapeHtml(l || "（未入力）")}\n` +
+      `<strong>受診病院：</strong>${h ? escapeHtml(h) : "（未設定）"}\n` +
+      `<strong>備考：</strong>${noteRaw ? escapeHtml(noteRaw) : "（なし）"}`;
     document.getElementById("raw-payload").textContent = currentPayload;
     renderPresets();
   }
@@ -606,15 +658,17 @@ var qrcode = function() {
 
   function resetForm() {
     document.getElementById("visit-date").value = getTodayISO();
+    document.getElementById("next-visit-date").value = "";
     document.getElementById("va-right").value = "1.0";
     document.getElementById("va-left").value = "1.0";
+    document.getElementById("note").value = "";
     updateQRCode();
     setStatus("リセットしました");
   }
 
   document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("visit-date").value = getTodayISO();
-    ["visit-date", "va-right", "va-left"].forEach(id => {
+    ["visit-date", "next-visit-date", "va-right", "va-left", "note"].forEach(id => {
       document.getElementById(id).addEventListener("input", updateQRCode);
       document.getElementById(id).addEventListener("change", updateQRCode);
     });
