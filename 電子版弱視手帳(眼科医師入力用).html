@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>弱視手帳(電子版) - 入力画面（完全ローカル版）</title>
+  <style>
+    :root {
+      --bg-color: #f4f6f9;
+      --card-bg: #ffffff;
+      --text-color: #333333;
+      --accent-color: #0f766e;
+      --right-color: #2563eb;
+      --left-color: #ea580c;
+      --border-color: #e5e7eb;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      margin: 0;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .container {
+      max-width: 960px;
+      width: 100%;
+      background: var(--card-bg);
+      padding: 24px;
+      border-radius: 12px;
+      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+      box-sizing: border-box;
+    }
+
+    .header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    h1 { font-size: 1.5rem; margin: 0; color: #1e293b; }
+
+    .help-btn {
+      display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px;
+      background: #f0fdfa; color: var(--accent-color); border: 1px solid #99f6e4;
+      border-radius: 999px; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+    }
+    .help-btn:hover { background: #ccfbf1; }
+
+    .notice {
+      font-size: 0.85rem; color: #059669; background-color: #ecfdf5;
+      border: 1px solid #a7f3d0; padding: 8px 12px; border-radius: 6px; margin-bottom: 20px;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 24px;
+      align-items: start;
+    }
+    @media (max-width: 768px) { .main-grid { grid-template-columns: 1fr; } }
+
+    .input-group { display: flex; flex-direction: column; margin-bottom: 20px; }
+    label.section-label { font-size: 0.95rem; font-weight: 700; margin-bottom: 8px; color: #334155; display: flex; align-items: center; gap: 8px; }
+    .dot-r { width: 10px; height: 10px; border-radius: 999px; background: var(--right-color); display: inline-block; }
+    .dot-l { width: 10px; height: 10px; border-radius: 999px; background: var(--left-color); display: inline-block; }
+
+    input[type="date"], input[type="text"] {
+      padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 6px;
+      font-size: 1.05rem; font-family: inherit; outline: none; box-sizing: border-box; width: 100%;
+    }
+    input[type="date"]:focus, input[type="text"]:focus { border-color: var(--accent-color); }
+
+    .date-row { display: flex; align-items: center; gap: 10px; }
+    .date-row input[type="date"] { flex: 1; }
+
+    .hospital-badge {
+      font-size: 0.85rem; color: #0f766e; background: #ccfbf1;
+      padding: 7px 12px; border-radius: 6px; white-space: nowrap; font-weight: 600;
+    }
+    .hospital-badge.empty { color: #94a3b8; background: #f1f5f9; font-weight: normal; }
+
+    .va-preset-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+    @media (max-width: 520px) { .va-preset-grid { grid-template-columns: repeat(4, 1fr); } }
+
+    .va-chip {
+      padding: 8px 4px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #334155;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .va-chip:hover { background: #e2e8f0; }
+    .va-chip.active-r { background: #dbeafe; border-color: var(--right-color); color: #1e40af; }
+    .va-chip.active-l { background: #ffedd5; border-color: var(--left-color); color: #9a3412; }
+
+    .io-section {
+      margin-top: 20px; padding: 14px; background: #f8fafc;
+      border: 1px solid #e2e8f0; border-radius: 8px;
+    }
+    .io-section h3 { font-size: 0.95rem; margin: 0 0 8px 0; color: #334155; }
+    .setting-row { display: flex; gap: 8px; align-items: center; }
+    .setting-row input { flex: 1; font-size: 0.95rem; }
+    .btn-small {
+      padding: 10px 16px; border: none; border-radius: 6px; font-size: 0.88rem;
+      font-weight: 600; cursor: pointer; white-space: nowrap; background: var(--accent-color); color: #fff;
+    }
+
+    .qr-card {
+      border: 1px solid #93c5fd; border-radius: 10px; padding: 18px;
+      display: flex; flex-direction: column; align-items: center; background: #eff6ff;
+    }
+    .qr-card h2 { font-size: 1.05rem; margin: 0 0 12px 0; color: #1e40af; }
+    .qr-code-box {
+      background: #ffffff; padding: 16px; border: 1px solid var(--border-color); border-radius: 8px;
+      min-width: 280px; min-height: 280px; display: flex; align-items: center; justify-content: center;
+      cursor: zoom-in; box-sizing: border-box;
+    }
+    .summary-box {
+      width: 100%; background: #ffffff; border: 1px solid var(--border-color); border-radius: 8px;
+      padding: 12px; margin-top: 14px; font-size: 0.92rem; line-height: 1.7; box-sizing: border-box;
+    }
+
+    .btn {
+      width: 100%; padding: 10px 12px; border: none; border-radius: 6px;
+      font-size: 0.92rem; font-weight: 600; cursor: pointer; margin-top: 10px;
+    }
+    .btn-primary { background-color: var(--accent-color); color: #ffffff; }
+    .btn-secondary { background-color: #ffffff; color: var(--accent-color); border: 1px solid var(--accent-color); }
+    .btn-muted { background-color: #e2e8f0; color: #334155; }
+
+    .status-msg { font-size: 0.82rem; color: #0f766e; min-height: 1.2em; margin-top: 6px; }
+    .hint { font-size: 0.75rem; color: #64748b; margin-top: 8px; word-break: break-all; text-align: left; width: 100%; }
+
+    .qr-modal {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+      z-index: 2000; align-items: center; justify-content: center; flex-direction: column; cursor: zoom-out;
+    }
+    .qr-modal.active { display: flex; }
+    .qr-modal-content { background: white; padding: 24px; border-radius: 12px; text-align: center; }
+    .qr-modal-hint { color: white; margin-top: 12px; font-size: 0.9rem; }
+
+    .help-modal {
+      display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6);
+      z-index: 3000; align-items: center; justify-content: center; padding: 16px;
+    }
+    .help-modal.active { display: flex; }
+    .help-modal-content {
+      background: #fff; border-radius: 12px; max-width: 560px; width: 100%;
+      overflow: hidden; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2);
+    }
+    .help-modal-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 18px; border-bottom: 1px solid var(--border-color); background: #f8fafc;
+    }
+    .help-modal-header h2 { margin: 0; font-size: 1.1rem; }
+    .help-close-btn { background: none; border: none; font-size: 1.4rem; cursor: pointer; color: #64748b; }
+    .help-modal-body { padding: 18px; font-size: 0.92rem; line-height: 1.65; color: #334155; }
+    .help-modal-footer { padding: 12px 18px; border-top: 1px solid var(--border-color); text-align: right; background: #f8fafc; }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      .container { box-shadow: none; padding: 0; }
+      .header-row, .notice, .input-panel, .no-print, .help-modal { display: none !important; }
+      .main-grid { display: block; }
+      .qr-card { background: #fff; border: 1px solid #000; max-width: 400px; margin: 20px auto; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header-row">
+    <h1>弱視手帳(電子版) - 入力画面</h1>
+    <button type="button" class="help-btn no-print" onclick="openHelpModal()">？ ヘルプ</button>
+  </div>
+  <div class="notice">
+    🔒 このアプリはローカル（オフライン）のJavaScriptのみで動作し、外部通信は一切行いません。
+  </div>
+
+  <div class="main-grid">
+    <!-- 左：入力フォーム -->
+    <div class="input-panel">
+      <div class="input-group">
+        <label class="section-label" for="visit-date">受診日</label>
+        <div class="date-row">
+          <input type="date" id="visit-date">
+          <span id="hospital-display" class="hospital-badge empty">病院未設定</span>
+        </div>
+      </div>
+
+      <div class="input-group">
+        <label class="section-label" for="va-right"><span class="dot-r"></span>右眼矯正視力</label>
+        <input type="text" id="va-right" placeholder="例: 0.8" inputmode="decimal" value="1.0">
+        <div class="va-preset-grid" id="presets-right"></div>
+      </div>
+
+      <div class="input-group">
+        <label class="section-label" for="va-left"><span class="dot-l"></span>左眼矯正視力</label>
+        <input type="text" id="va-left" placeholder="例: 0.4" inputmode="decimal" value="1.0">
+        <div class="va-preset-grid" id="presets-left"></div>
+      </div>
+
+      <div class="io-section no-print">
+        <h3>病院名の設定（自動付与）</h3>
+        <div class="setting-row">
+          <input type="text" id="hospital-name" placeholder="例：山田眼科クリニック">
+          <button type="button" class="btn-small" onclick="saveHospital()">保存</button>
+        </div>
+        <p style="font-size:0.78rem; color:#64748b; margin:6px 0 0 0;">
+          一度保存するとこの端末に記憶され、生成するQRコードに自動で病院名が含まれます。
+        </p>
+      </div>
+    </div>
+
+    <!-- 右：QRコード表示 -->
+    <div class="qr-card">
+      <h2>患者提示用 QRコード</h2>
+      <div id="qr-output" class="qr-code-box" onclick="openQrModal()" title="クリックで拡大"></div>
+      <div id="summary-box" class="summary-box"></div>
+      <button type="button" class="btn btn-primary no-print" onclick="window.print()">QRコードを印刷</button>
+      <button type="button" class="btn btn-secondary no-print" onclick="copyPayload()">データをコピー</button>
+      <button type="button" class="btn btn-muted no-print" onclick="resetForm()">次患者用にリセット</button>
+      <div id="status-msg" class="status-msg no-print"></div>
+      <div id="raw-payload" class="hint no-print"></div>
+    </div>
+  </div>
+</div>
+
+<!-- QR拡大モーダル -->
+<div id="qr-modal" class="qr-modal" onclick="closeQrModal()">
+  <div class="qr-modal-content" onclick="event.stopPropagation()">
+    <div id="qr-modal-output"></div>
+  </div>
+  <div class="qr-modal-hint">画面のどこかをタップして閉じる</div>
+</div>
+
+<!-- HELPモーダル -->
+<div id="help-modal" class="help-modal no-print" onclick="closeHelpModal()">
+  <div class="help-modal-content" onclick="event.stopPropagation()">
+    <div class="help-modal-header">
+      <h2>ヘルプ・使い方</h2>
+      <button type="button" class="help-close-btn" onclick="closeHelpModal()">&times;</button>
+    </div>
+    <div class="help-modal-body">
+      <p style="margin-top:0;"><strong>1. 病院名の設定：</strong>左下の欄に病院名を入力して「保存」を押すと、QRコードに自動で病院名が入ります。</p>
+      <p><strong>2. 視力入力：</strong>プリセットボタンをタップするか、直接数値を入力すると右側のQRコードが即座に更新されます。</p>
+      <p style="margin-bottom:0;"><strong>3. 拡大・印刷：</strong>QRコードをクリックすると大きく拡大表示できます。印刷して患者さんへ渡すことも可能です。</p>
+    </div>
+    <div class="help-modal-footer">
+      <button type="button" class="btn btn-primary" style="width:auto;margin:0;padding:8px 20px;" onclick="closeHelpModal()">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<!-- 完全ローカル動作のインラインQRコード生成ライブラリ -->
+<script>
+var qrcode = function() {
+  var QRMath = {
+    glog: function(n) { if (n < 1) throw new Error("glog(" + n + ")"); return QRMath.LOG_TABLE[n]; },
+    gexp: function(n) { while (n < 0) n += 255; while (n >= 256) n -= 255; return QRMath.EXP_TABLE[n]; },
+    EXP_TABLE: new Array(256), LOG_TABLE: new Array(256)
+  };
+  for (var i = 0; i < 8; i++) QRMath.EXP_TABLE[i] = 1 << i;
+  for (var i = 8; i < 256; i++) QRMath.EXP_TABLE[i] = QRMath.EXP_TABLE[i-4] ^ QRMath.EXP_TABLE[i-5] ^ QRMath.EXP_TABLE[i-6] ^ QRMath.EXP_TABLE[i-8];
+  for (var i = 0; i < 255; i++) QRMath.LOG_TABLE[QRMath.EXP_TABLE[i]] = i;
+
+  function QRPolynomial(num, shift) {
+    var offset = 0;
+    while (offset < num.length && num[offset] == 0) offset++;
+    this.num = new Array(num.length - offset + shift);
+    for (var i = 0; i < num.length - offset; i++) this.num[i] = num[i + offset];
+  }
+  QRPolynomial.prototype = {
+    get: function(index) { return this.num[index]; },
+    getLength: function() { return this.num.length; },
+    multiply: function(e) {
+      var num = new Array(this.getLength() + e.getLength() - 1);
+      for (var i = 0; i < this.getLength(); i++)
+        for (var j = 0; j < e.getLength(); j++)
+          num[i + j] ^= QRMath.gexp(QRMath.glog(this.get(i)) + QRMath.glog(e.get(j)));
+      return new QRPolynomial(num, 0);
+    },
+    mod: function(e) {
+      if (this.getLength() - e.getLength() < 0) return this;
+      var ratio = QRMath.glog(this.get(0)) - QRMath.glog(e.get(0));
+      var num = new Array(this.getLength());
+      for (var i = 0; i < this.getLength(); i++) num[i] = this.get(i);
+      for (var i = 0; i < e.getLength(); i++) num[i] ^= QRMath.gexp(QRMath.glog(e.get(i)) + ratio);
+      return new QRPolynomial(num, 0).mod(e);
+    }
+  };
+
+  function getErrorCorrectPolynomial(len) {
+    var a = new QRPolynomial([1], 0);
+    for (var i = 0; i < len; i++) a = a.multiply(new QRPolynomial([1, QRMath.gexp(i)], 0));
+    return a;
+  }
+
+  function QRBitBuffer() { this.buffer = []; this.length = 0; }
+  QRBitBuffer.prototype = {
+    put: function(num, length) { for (var i = 0; i < length; i++) this.putBit(((num >>> (length - i - 1)) & 1) == 1); },
+    getLengthInBits: function() { return this.length; },
+    putBit: function(bit) {
+      var bufIndex = Math.floor(this.length / 8);
+      if (this.buffer.length <= bufIndex) this.buffer.push(0);
+      if (bit) this.buffer[bufIndex] |= (0x80 >>> (this.length % 8));
+      this.length++;
+    }
+  };
+
+  var RS_BLOCKS_L = {
+    1:[[1,26,19]], 2:[[1,44,34]], 3:[[1,70,55]], 4:[[1,100,80]], 5:[[1,134,108]],
+    6:[[2,86,68]], 7:[[2,98,78]], 8:[[2,121,97]], 9:[[2,146,116]], 10:[[2,86,68],[2,87,69]]
+  };
+  var PATTERN_POSITION_TABLE = [
+    [], [6,18], [6,22], [6,26], [6,30], [6,34], [6,22,38], [6,24,42], [6,26,46], [6,28,50]
+  ];
+
+  function getRSBlocks(typeNumber) {
+    var table = RS_BLOCKS_L[typeNumber];
+    var list = [];
+    for (var i = 0; i < table.length; i++)
+      for (var j = 0; j < table[i][0]; j++) list.push({ totalCount: table[i][1], dataCount: table[i][2] });
+    return list;
+  }
+  function getBCHDigit(d) { var n = 0; while (d != 0) { n++; d >>>= 1; } return n; }
+  function getBCHTypeInfo(data) {
+    var d = data << 10;
+    while (getBCHDigit(d) - getBCHDigit(1335) >= 0) d ^= (1335 << (getBCHDigit(d) - getBCHDigit(1335)));
+    return ((data << 10) | d) ^ 21522;
+  }
+  function getBCHTypeNumber(data) {
+    var d = data << 12;
+    while (getBCHDigit(d) - getBCHDigit(7973) >= 0) d ^= (7973 << (getBCHDigit(d) - getBCHDigit(7973)));
+    return (data << 12) | d;
+  }
+  function stringToUtf8Bytes(s) {
+    var bytes = [];
+    for (var i = 0; i < s.length; i++) {
+      var code = s.charCodeAt(i);
+      if (code < 0x80) bytes.push(code);
+      else if (code < 0x800) bytes.push(0xc0 | (code >> 6), 0x80 | (code & 0x3f));
+      else if (code < 0xd800 || code >= 0xe000) bytes.push(0xe0 | (code >> 12), 0x80 | ((code >> 6) & 0x3f), 0x80 | (code & 0x3f));
+      else {
+        i++;
+        code = 0x10000 + (((code & 0x3ff) << 10) | (s.charCodeAt(i) & 0x3ff));
+        bytes.push(0xf0 | (code >> 18), 0x80 | ((code >> 12) & 0x3f), 0x80 | ((code >> 6) & 0x3f), 0x80 | (code & 0x3f));
+      }
+    }
+    return bytes;
+  }
+
+  return function(typeNumber) {
+    var _bytes = [], _modules = null, _moduleCount = 0, _type = typeNumber || 0;
+    function createData(t, bytes) {
+      var rsBlocks = getRSBlocks(t), buffer = new QRBitBuffer();
+      buffer.put(4, 4); buffer.put(bytes.length, t < 10 ? 8 : 16);
+      for (var i = 0; i < bytes.length; i++) buffer.put(bytes[i], 8);
+      var totalDataCount = 0;
+      for (var i = 0; i < rsBlocks.length; i++) totalDataCount += rsBlocks[i].dataCount;
+      if (buffer.getLengthInBits() > totalDataCount * 8) return null;
+      if (buffer.getLengthInBits() + 4 <= totalDataCount * 8) buffer.put(0, 4);
+      while (buffer.getLengthInBits() % 8 != 0) buffer.putBit(false);
+      while (buffer.getLengthInBits() < totalDataCount * 8) {
+        buffer.put(0xEC, 8);
+        if (buffer.getLengthInBits() >= totalDataCount * 8) break;
+        buffer.put(0x11, 8);
+      }
+      var offset = 0, maxDc = 0, maxEc = 0, dcdata = [], ecdata = [];
+      for (var r = 0; r < rsBlocks.length; r++) {
+        var dc = rsBlocks[r].dataCount, ec = rsBlocks[r].totalCount - dc;
+        maxDc = Math.max(maxDc, dc); maxEc = Math.max(maxEc, ec);
+        dcdata[r] = [];
+        for (var i = 0; i < dc; i++) dcdata[r][i] = 0xff & buffer.buffer[i + offset];
+        offset += dc;
+        var rsPoly = getErrorCorrectPolynomial(ec);
+        var modPoly = new QRPolynomial(dcdata[r], rsPoly.getLength() - 1).mod(rsPoly);
+        ecdata[r] = [];
+        for (var i = 0; i < rsPoly.getLength() - 1; i++) {
+          var idx = i + modPoly.getLength() - (rsPoly.getLength() - 1);
+          ecdata[r][i] = idx >= 0 ? modPoly.get(idx) : 0;
+        }
+      }
+      var data = [];
+      for (var i = 0; i < maxDc; i++) for (var r = 0; r < rsBlocks.length; r++) if (i < dcdata[r].length) data.push(dcdata[r][i]);
+      for (var i = 0; i < maxEc; i++) for (var r = 0; r < rsBlocks.length; r++) if (i < ecdata[r].length) data.push(ecdata[r][i]);
+      return data;
+    }
+    function setupProbe(row, col) {
+      for (var r = -1; r <= 7; r++) {
+        if (row + r <= -1 || _moduleCount <= row + r) continue;
+        for (var c = -1; c <= 7; c++) {
+          if (col + c <= -1 || _moduleCount <= col + c) continue;
+          _modules[row + r][col + c] = ((0 <= r && r <= 6 && (c == 0 || c == 6)) || (0 <= c && c <= 6 && (r == 0 || r == 6)) || (2 <= r && r <= 4 && 2 <= c && c <= 4));
+        }
+      }
+    }
+    function makeImpl(data) {
+      _moduleCount = _type * 4 + 17;
+      _modules = Array.from({ length: _moduleCount }, () => Array(_moduleCount).fill(null));
+      setupProbe(0, 0); setupProbe(_moduleCount - 7, 0); setupProbe(0, _moduleCount - 7);
+      var pos = PATTERN_POSITION_TABLE[_type - 1] || [];
+      for (var i = 0; i < pos.length; i++) for (var j = 0; j < pos.length; j++) {
+        var row = pos[i], col = pos[j];
+        if (_modules[row][col] != null) continue;
+        for (var r = -2; r <= 2; r++) for (var c = -2; c <= 2; c++)
+          _modules[row + r][col + c] = (r == -2 || r == 2 || c == -2 || c == 2 || (r == 0 && c == 0));
+      }
+      for (var r = 8; r < _moduleCount - 8; r++) if (_modules[r][6] == null) _modules[r][6] = (r % 2 == 0);
+      for (var c = 8; c < _moduleCount - 8; c++) if (_modules[6][c] == null) _modules[6][c] = (c % 2 == 0);
+      var bits = getBCHTypeInfo(1 << 3);
+      for (var i = 0; i < 15; i++) {
+        var mod = ((bits >> i) & 1) == 1;
+        if (i < 6) _modules[i][8] = mod; else if (i < 8) _modules[i + 1][8] = mod; else _modules[_moduleCount - 15 + i][8] = mod;
+        if (i < 8) _modules[8][_moduleCount - i - 1] = mod; else if (i < 9) _modules[8][15 - i] = mod; else _modules[8][15 - i - 1] = mod;
+      }
+      _modules[_moduleCount - 8][8] = true;
+      if (_type >= 7) {
+        var vbits = getBCHTypeNumber(_type);
+        for (var i = 0; i < 18; i++) {
+          var mod = ((vbits >> i) & 1) == 1;
+          _modules[Math.floor(i / 3)][i % 3 + _moduleCount - 11] = mod;
+          _modules[i % 3 + _moduleCount - 11][Math.floor(i / 3)] = mod;
+        }
+      }
+      var inc = -1, row = _moduleCount - 1, bitIndex = 7, byteIndex = 0;
+      for (var col = _moduleCount - 1; col > 0; col -= 2) {
+        if (col == 6) col--;
+        while (true) {
+          for (var c = 0; c < 2; c++) if (_modules[row][col - c] == null) {
+            var dark = byteIndex < data.length ? (((data[byteIndex] >>> bitIndex) & 1) == 1) : false;
+            if ((row + col - c) % 2 == 0) dark = !dark;
+            _modules[row][col - c] = dark;
+            bitIndex--; if (bitIndex == -1) { byteIndex++; bitIndex = 7; }
+          }
+          row += inc;
+          if (row < 0 || _moduleCount <= row) { row -= inc; inc = -inc; break; }
+        }
+      }
+    }
+    return {
+      addData: function(text) { _bytes = stringToUtf8Bytes(text); },
+      make: function() {
+        var data = null;
+        for (var t = 1; t <= 10; t++) { data = createData(t, _bytes); if (data) { _type = t; break; } }
+        if (!data) throw new Error("データ量が大きすぎます");
+        makeImpl(data);
+      },
+      getModuleCount: function() { return _moduleCount; },
+      isDark: function(r, c) { return _modules[r][c]; }
+    };
+  };
+}();
+</script>
+
+<script>
+  const PREFIX = "AMBLY";
+  const HOSPITAL_STORAGE_KEY = "amblyopia_hospital_name";
+  const VA_PRESETS = ["0.05", "0.1", "0.15", "0.2", "0.3", "0.4", "0.5", "0.6", "0.7", "0.8", "0.9", "1.0", "1.2", "1.5"];
+  let currentPayload = "";
+
+  function getTodayISO() {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  function setStatus(msg) {
+    const el = document.getElementById("status-msg");
+    el.textContent = msg;
+    clearTimeout(setStatus._timer);
+    setStatus._timer = setTimeout(() => { el.textContent = ""; }, 2500);
+  }
+
+  function openHelpModal() { document.getElementById("help-modal").classList.add("active"); }
+  function closeHelpModal() { document.getElementById("help-modal").classList.remove("active"); }
+
+  function loadHospital() {
+    try { return localStorage.getItem(HOSPITAL_STORAGE_KEY) || ""; } catch { return ""; }
+  }
+
+  function saveHospital() {
+    const name = document.getElementById("hospital-name").value.trim();
+    localStorage.setItem(HOSPITAL_STORAGE_KEY, name);
+    updateHospitalDisplay();
+    updateQRCode();
+    setStatus(name ? "病院名を保存しました" : "病院名をクリアしました");
+  }
+
+  function updateHospitalDisplay() {
+    const name = loadHospital();
+    const display = document.getElementById("hospital-display");
+    document.getElementById("hospital-name").value = name;
+    if (name) {
+      display.textContent = name;
+      display.classList.remove("empty");
+    } else {
+      display.textContent = "病院未設定";
+      display.classList.add("empty");
+    }
+  }
+
+  function renderPresets() {
+    const rWrap = document.getElementById("presets-right");
+    const lWrap = document.getElementById("presets-left");
+    const rVal = document.getElementById("va-right").value.trim();
+    const lVal = document.getElementById("va-left").value.trim();
+
+    rWrap.innerHTML = VA_PRESETS.map(v =>
+      `<button type="button" class="va-chip ${rVal === v ? 'active-r' : ''}" onclick="setVa('right','${v}')">${v}</button>`
+    ).join("");
+    lWrap.innerHTML = VA_PRESETS.map(v =>
+      `<button type="button" class="va-chip ${lVal === v ? 'active-l' : ''}" onclick="setVa('left','${v}')">${v}</button>`
+    ).join("");
+  }
+
+  function setVa(side, val) {
+    document.getElementById("va-" + side).value = val;
+    renderPresets();
+    updateQRCode();
+  }
+
+  function renderQR(container, text, size) {
+    container.innerHTML = "";
+    try {
+      const qr = qrcode(0);
+      qr.addData(text);
+      qr.make();
+      const count = qr.getModuleCount();
+      const canvas = document.createElement("canvas");
+      const scale = Math.max(2, Math.floor(size / (count + 8)));
+      const margin = 4 * scale;
+      canvas.width = count * scale + margin * 2;
+      canvas.height = count * scale + margin * 2;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#000";
+      for (let r = 0; r < count; r++)
+        for (let c = 0; c < count; c++)
+          if (qr.isDark(r, c)) ctx.fillRect(margin + c * scale, margin + r * scale, scale, scale);
+      canvas.style.width = "100%";
+      canvas.style.maxWidth = size + "px";
+      canvas.style.height = "auto";
+      container.appendChild(canvas);
+      return true;
+    } catch {
+      container.innerHTML = '<div style="color:#dc2626;font-size:0.85rem;">QR生成エラー</div>';
+      return false;
+    }
+  }
+
+  function updateQRCode() {
+    const d = document.getElementById("visit-date").value || getTodayISO();
+    const r = document.getElementById("va-right").value.trim().replace(/\|/g, "");
+    const l = document.getElementById("va-left").value.trim().replace(/\|/g, "");
+    const h = loadHospital().replace(/\|/g, "｜");
+    const shortDate = d.replace(/-/g, "").slice(2);
+
+    const parts = [PREFIX, "1", shortDate, r, l];
+    if (h) parts.push(h);
+    currentPayload = parts.join("|");
+
+    renderQR(document.getElementById("qr-output"), currentPayload, 260);
+
+    document.getElementById("summary-box").innerHTML =
+      `<strong>受診日：</strong>${escapeHtml(d)}<br>` +
+      `<strong>右眼矯正視力：</strong>${escapeHtml(r || "（未入力）")}<br>` +
+      `<strong>左眼矯正視力：</strong>${escapeHtml(l || "（未入力）")}<br>` +
+      `<strong>受診病院：</strong>${h ? escapeHtml(h) : "（未設定）"}`;
+    document.getElementById("raw-payload").textContent = currentPayload;
+    renderPresets();
+  }
+
+  function openQrModal() {
+    if (!currentPayload) return;
+    renderQR(document.getElementById("qr-modal-output"), currentPayload, 440);
+    document.getElementById("qr-modal").classList.add("active");
+  }
+  function closeQrModal() { document.getElementById("qr-modal").classList.remove("active"); }
+
+  function copyPayload() {
+    if (!currentPayload || !navigator.clipboard) return;
+    navigator.clipboard.writeText(currentPayload).then(() => setStatus("コピーしました"));
+  }
+
+  function resetForm() {
+    document.getElementById("visit-date").value = getTodayISO();
+    document.getElementById("va-right").value = "1.0";
+    document.getElementById("va-left").value = "1.0";
+    updateQRCode();
+    setStatus("リセットしました");
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    document.getElementById("visit-date").value = getTodayISO();
+    ["visit-date", "va-right", "va-left"].forEach(id => {
+      document.getElementById(id).addEventListener("input", updateQRCode);
+      document.getElementById(id).addEventListener("change", updateQRCode);
+    });
+    document.getElementById("hospital-name").addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); saveHospital(); }
+    });
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") { closeQrModal(); closeHelpModal(); }
+    });
+    updateHospitalDisplay();
+    updateQRCode();
+  });
+</script>
+</body>
+</html>
