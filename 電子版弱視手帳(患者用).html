@@ -211,11 +211,11 @@
     <!-- データ管理 -->
     <div id="tab-backup" class="tab-content">
       <h2 style="font-size: 1.1rem; margin-top: 0;">データ保存・引き継ぎ</h2>
-      <p style="font-size: 0.9rem; color: #475569;">記録はこのスマートフォン内にのみ保存されています。機種変更時などはファイルに保存して引き継げます。</p>
+      <p style="font-size: 0.9rem; color: #475569;">記録はこのスマートフォン内にのみ保存されています。機種変更時などは「弱視手帳.json-日付」形式で保存して引き継げます。</p>
       <button class="btn btn-primary" onclick="exportData()">履歴をファイルに保存（バックアップ）</button>
       <label class="btn btn-secondary" style="display: block; text-align: center; box-sizing: border-box;">
         ファイルから復元
-        <input type="file" accept=".json" style="display: none;" onchange="importData(event)">
+        <input type="file" accept=".json,application/json" style="display: none;" onchange="importData(event)">
       </label>
     </div>
   </div>
@@ -229,7 +229,8 @@
       </div>
       <div class="help-modal-body">
         <p style="margin-top:0;">眼科で提示されたQRコードを読み取ると、受診日・次回受診目安・左右の矯正視力・病院名・備考が保存されます。</p>
-        <p style="margin-bottom:0;">グラフは右眼（青）・左眼（橙）を1つの折れ線で表示します。</p>
+        <p>グラフは右眼（青）・左眼（橙）を1つの折れ線で表示します。</p>
+        <p style="margin-bottom:0;">バックアップは「弱視手帳.json-YYYY-MM-DD」形式で保存されます。</p>
       </div>
     </div>
   </div>
@@ -284,6 +285,14 @@
     function saveRecords(records) {
       records.sort((a, b) => b.d.localeCompare(a.d));
       localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    }
+
+    function getLocalDateStr() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
     }
 
     function formatShortDate(dateStr) {
@@ -585,15 +594,17 @@
       if (tabName === 'history') renderHistory();
     }
 
-    function exportData() {
+    function exportData(options = {}) {
+      const silent = Boolean(options.silent);
       const records = loadRecords();
       const blob = new Blob([JSON.stringify(records, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `amblyopia_backup_${new Date().toISOString().split('T')[0]}.json`;
+      a.download = `弱視手帳.json-${getLocalDateStr()}`;
       a.click();
       URL.revokeObjectURL(url);
+      if (!silent) showToast(`「${a.download}」を保存しました`);
     }
 
     function importData(event) {
@@ -607,12 +618,15 @@
             saveRecords(data);
             alert('データを復元しました。');
             switchTab('home');
+          } else {
+            alert('データ形式が正しくありません。');
           }
         } catch {
           alert('ファイルの読み込みに失敗しました。');
         }
       };
       reader.readAsText(file);
+      event.target.value = '';
     }
 
     renderHome();
