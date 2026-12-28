@@ -197,7 +197,7 @@
       <button class="btn btn-secondary" onclick="stopScanner(); switchTab('home');">キャンセル</button>
       <hr style="margin: 20px 0; border: none; border-top: 1px solid #cbd5e1;">
       <div style="font-size: 0.85rem; color: #64748b; margin-bottom: 6px;">【テスト・手動用】QRの文字列を直接貼り付け：</div>
-      <input type="text" id="manualInput" placeholder="AMBLY|1|261228|0.8|0.4|さくら眼科|270128|右眼)アイパッチ開始。" style="width:100%; padding:10px; box-sizing:border-box; margin-bottom:8px; border-radius:8px; border:1px solid #cbd5e1;">
+      <input type="text" id="manualInput" placeholder="AMBLY|1|261228|0.8|0.4|さくら眼科|1m|右眼)アイパッチ開始。" style="width:100%; padding:10px; box-sizing:border-box; margin-bottom:8px; border-radius:8px; border:1px solid #cbd5e1;">
       <button class="btn btn-secondary" onclick="handleDecodedText(document.getElementById('manualInput').value)">手動で取り込む</button>
       <div id="debug-output" class="debug-box" style="display:none;"></div>
     </div>
@@ -228,7 +228,7 @@
         <button type="button" class="help-close-x" onclick="closeHelp()">&times;</button>
       </div>
       <div class="help-modal-body">
-        <p style="margin-top:0;">眼科で提示されたQRコードを読み取ると、受診日・次回受診日・左右の矯正視力・病院名・備考が保存されます。</p>
+        <p style="margin-top:0;">眼科で提示されたQRコードを読み取ると、受診日・次回受診目安・左右の矯正視力・病院名・備考が保存されます。</p>
         <p style="margin-bottom:0;">グラフは右眼（青）・左眼（橙）を1つの折れ線で表示します。</p>
       </div>
     </div>
@@ -243,6 +243,24 @@
 
   <script>
     const STORAGE_KEY = 'amblyopia_records_v1';
+    const INTERVAL_DECODE = {
+      "1m": "1ヶ月後",
+      "2m": "2ヶ月後",
+      "3m": "3ヶ月後",
+      "4m": "4ヶ月後",
+      "5m": "5ヶ月後",
+      "6m": "6ヶ月後",
+      "1y": "1年後"
+    };
+    const INTERVAL_TO_MONTHS = {
+      "1m": 1, "1ヶ月後": 1,
+      "2m": 2, "2ヶ月後": 2,
+      "3m": 3, "3ヶ月後": 3,
+      "4m": 4, "4ヶ月後": 4,
+      "5m": 5, "5ヶ月後": 5,
+      "6m": 6, "6ヶ月後": 6,
+      "1y": 12, "1年後": 12, "12ヶ月後": 12
+    };
     let html5QrCode = null;
 
     function openHelp() { document.getElementById('help-overlay').classList.add('active'); }
@@ -273,6 +291,29 @@
       const parts = dateStr.split('-');
       if (parts.length === 3) return `${Number(parts[1])}/${Number(parts[2])}`;
       return dateStr;
+    }
+
+    function parseIntervalMonths(nd) {
+      if (!nd) return null;
+      const key = String(nd).trim();
+      if (INTERVAL_TO_MONTHS[key] != null) return INTERVAL_TO_MONTHS[key];
+      const m = /^(\d+)\s*(?:ヶ月|か月|カ月)後?$/.exec(key);
+      return m ? Number(m[1]) : null;
+    }
+
+    function formatNextVisitDisplay(dateStr, nd) {
+      if (!nd) return '未設定';
+      const months = parseIntervalMonths(nd);
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || '').trim());
+      if (months == null || !match) {
+        return INTERVAL_DECODE[nd] || nd;
+      }
+      const baseYear = Number(match[1]);
+      const baseMonthIdx = Number(match[2]) - 1;
+      const totalMonths = baseYear * 12 + baseMonthIdx + months;
+      const targetYear = Math.floor(totalMonths / 12);
+      const targetMonth = (totalMonths % 12) + 1;
+      return `${targetYear}年${targetMonth}月頃(${months}ヶ月後)`;
     }
 
     function drawCombinedChart(containerId, records) {
@@ -356,6 +397,7 @@
       } else {
         const r = records[0];
         const noteText = r.n ? unescapeNote(r.n) : '';
+        const nextLabel = formatNextVisitDisplay(r.d, r.nd);
         container.innerHTML = `
           <div class="status-card">
             <div class="card-subtitle">最新の矯正視力記録</div>
@@ -375,8 +417,8 @@
                 <div class="info-value">${escapeHtml(r.d)}</div>
               </div>
               <div>
-                <div class="info-label">次回受診日</div>
-                <div class="info-value">${r.nd ? escapeHtml(r.nd) : '未設定'}</div>
+                <div class="info-label">次回受診</div>
+                <div class="info-value">${escapeHtml(nextLabel)}</div>
               </div>
               <div style="grid-column: 1 / -1;">
                 <div class="info-label">受診病院</div>
@@ -400,6 +442,7 @@
       }
       container.innerHTML = records.map((r, idx) => {
         const noteText = r.n ? unescapeNote(r.n) : '';
+        const nextLabel = r.nd ? formatNextVisitDisplay(r.d, r.nd) : '';
         return `
           <div class="history-item">
             <div class="history-header">
@@ -410,7 +453,7 @@
               <span class="history-va-r">右眼: ${escapeHtml(r.r)}</span>
               <span class="history-va-l">左眼: ${escapeHtml(r.l)}</span>
             </div>
-            ${r.nd ? `<div class="history-sub">次回受診日: ${escapeHtml(r.nd)}</div>` : ''}
+            ${nextLabel ? `<div class="history-sub">次回受診: ${escapeHtml(nextLabel)}</div>` : ''}
             ${noteText ? `<div class="history-note">${escapeHtml(noteText)}</div>` : ''}
           </div>
         `;
@@ -434,7 +477,7 @@
       return sd;
     }
 
-    // AMBLY|1|YYMMDD|右眼|左眼|病院名|次回受診日|備考
+    // AMBLY|1|YYMMDD|右眼|左眼|病院名|次回目安|備考
     function parseAmblyopiaV1(text) {
       if (!text.startsWith('AMBLY|1|')) return null;
       const parts = text.split('|');
@@ -443,7 +486,8 @@
       const r = (parts[3] || '').trim();
       const l = (parts[4] || '').trim();
       const h = (parts[5] || '').trim();
-      const nd = parts[6] ? toIsoDate(parts[6].trim()) : '';
+      const rawNd = (parts[6] || '').trim();
+      const nd = INTERVAL_DECODE[rawNd] || rawNd;
       const n = parts.length > 7 ? parts.slice(7).join('|').trim() : '';
       if (!d || !r || !l) return null;
       return {
